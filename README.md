@@ -154,6 +154,8 @@ Vision tokens scale with **pixel count** (`~w*h/750`), not with bytes. Switching
 ## Build
 
 ```powershell
+git clone --depth 1 https://github.com/XYkadicloud/windows-mcp-gfn.git
+cd windows-mcp-gfn
 go vet .\...
 go build -trimpath -ldflags "-s -w" -o dist\windows-mcp-gfn.exe .\cmd\windows-mcp
 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist\windows-mcp-gfn-svc.exe .\cmd\windows-mcp

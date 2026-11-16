@@ -96,14 +96,14 @@
 ### 方式 2：从源码编译
 
 ```powershell
-git clone --depth 1 https://github.com/ilibx/windows-mcp-go.git
-cd windows-mcp-go
+git clone --depth 1 https://github.com/XYkadicloud/windows-mcp-gfn.git
+cd windows-mcp-gfn
 go mod download
 go build -trimpath -ldflags "-s -w" -o dist\windows-mcp-gfn.exe .\cmd\windows-mcp
 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist\windows-mcp-gfn-svc.exe .\cmd\windows-mcp
 ```
 
-> 关于仓库地址：源码 `go.mod` 的 module path 仍是 `github.com/difyz9/windows-mcp-go`（该仓库在 GitHub API 上已返回 404，属历史路径），因此未改动 import。可克隆的现有仓库是 `ilibx/windows-mcp-go`（`itsharex/windows-mcp-go` 的 fork）。上游 `README.md` 里指向 `difyz9/.../releases` 的下载链接已失效，请直接使用本仓库的 `dist/` 或自行编译。
+> 关于仓库地址：源码 `go.mod` 的 module path 仍是 `github.com/difyz9/windows-mcp-go`（该仓库在 GitHub API 上已返回 404，属历史路径），因此未改动 import。本仓库（`XYkadicloud/windows-mcp-gfn`）是可克隆的发布仓库，基于 `itsharex/windows-mcp-go` 的 fork `ilibx/windows-mcp-go` 修改而来。上游 `README.md` 里指向 `difyz9/.../releases` 的下载链接已失效，请直接使用本仓库的 `dist/` 或自行编译。
 
 ### 配置 Claude Desktop（stdio）
 

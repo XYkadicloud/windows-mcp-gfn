@@ -1,0 +1,41 @@
+# ---- Credentials: NEVER commit ----
+deploy_token.txt
+*token*.txt
+*.key
+*.pem
+*.ppk
+id_ed25519*
+mcp_config.json
+config.yaml
+config.yml
+.env
+.env.*
+*.bak_original
+
+# ---- Captures may contain account / session / game info ----
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.webp
+gfn_*.png
+regression_*.png
+
+# ---- Runtime / build noise ----
+*.log
+server.log
+__pycache__/
+*.py[cod]
+build/
+*.exe.bak
+.venv/
+venv/
+
+# ---- OS ----
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# NOTE: dist/*.exe IS intentionally committed (single-file, no runtime needed).
+# NOTE: docs/upstream/* is intentionally kept, but see docs/upstream/README.md.

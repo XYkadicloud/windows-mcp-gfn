@@ -1,0 +1,135 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  release:
+    types: [ created ]
+
+jobs:
+  test:
+    name: Test
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.21'
+        cache: true
+
+    - name: Download dependencies
+      run: go mod download
+
+    - name: Run tests
+      run: go test -short -v -race -coverprofile=coverage.out ./...
+
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./coverage.out
+        fail_ci_if_error: false
+
+  build:
+    name: Build
+    runs-on: windows-latest
+    needs: test
+    
+    strategy:
+      matrix:
+        goarch: [amd64, 386, arm64]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.21'
+        cache: true
+
+    - name: Build
+      run: |
+        $env:GOARCH = "${{ matrix.goarch }}"
+        go build -ldflags="-s -w" -o windows-mcp-${{ matrix.goarch }}.exe ./cmd/windows-mcp
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: windows-mcp-${{ matrix.goarch }}
+        path: windows-mcp-${{ matrix.goarch }}.exe
+
+  lint:
+    name: Lint
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.21'
+        cache: true
+
+    - name: Run golangci-lint
+      uses: golangci/golangci-lint-action@v3
+      with:
+        version: latest
+        args: --timeout=5m
+
+  release:
+    name: Create Release
+    runs-on: windows-latest
+    needs: [test, build]
+    if: github.event_name == 'release'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.21'
+
+    - name: Build all architectures
+      run: |
+        # AMD64
+        go build -ldflags="-s -w" -o bin/windows-mcp-amd64.exe ./cmd/windows-mcp
+        
+        # 386
+        $env:GOARCH = "386"
+        go build -ldflags="-s -w" -o bin/windows-mcp-386.exe ./cmd/windows-mcp
+        
+        # ARM64
+        $env:GOARCH = "arm64"
+        go build -ldflags="-s -w" -o bin/windows-mcp-arm64.exe ./cmd/windows-mcp
+
+    - name: Create release archives
+      run: |
+        $version = "${{ github.ref_name }}"
+        
+        # AMD64
+        Compress-Archive -Path bin/windows-mcp-amd64.exe,README.md,LICENSE -DestinationPath "windows-mcp-${version}-windows-amd64.zip"
+        
+        # 386
+        Compress-Archive -Path bin/windows-mcp-386.exe,README.md,LICENSE -DestinationPath "windows-mcp-${version}-windows-386.zip"
+        
+        # ARM64
+        Compress-Archive -Path bin/windows-mcp-arm64.exe,README.md,LICENSE -DestinationPath "windows-mcp-${version}-windows-arm64.zip"
+
+    - name: Upload release assets
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          windows-mcp-*.zip
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

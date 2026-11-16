@@ -7,6 +7,7 @@ Requires GITHUB_TOKEN in the environment. The token is passed to git via
     python push_to_github.py --repo windows-mcp-gfn --private
 """
 import argparse
+import base64
 import json
 import os
 import pathlib
@@ -90,12 +91,22 @@ def main():
     else:
         git("remote", "add", "origin", url)
 
-    # Token goes ONLY through -c http.extraheader; nothing lands in .git/config.
+    # The git smart-HTTP endpoint only accepts HTTP Basic auth (Bearer is for the
+    # REST API only). Encode "<login>:<token>" and pass it via -c http.extraheader
+    # so the secret never lands in .git/config, the URL, or argv.
+    basic = base64.b64encode(("%s:%s" % (owner, token)).encode("utf-8")).decode("ascii")
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"     # never block on a credential prompt
+    env["GCM_INTERACTIVE"] = "never"     # Git Credential Manager: fail fast
+    env["GIT_ASKPASS"] = ""              # no GUI helper
+    env["SSH_ASKPASS"] = ""
     r = subprocess.run(
         ["git", "-C", str(REPO_DIR),
-         "-c", "http.https://github.com/.extraheader=AUTHORIZATION: bearer " + token,
+         "-c", "credential.helper=",
+         "-c", "core.askPass=",
+         "-c", "http.https://github.com/.extraheader=AUTHORIZATION: basic " + basic,
          "push", "-u", "origin", "main"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace")
+        capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     print(r.stdout.strip())
     if r.returncode != 0:
         print("[FAIL] push failed:", r.stderr.strip()[:800])

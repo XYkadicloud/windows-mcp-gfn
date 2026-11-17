@@ -107,7 +107,8 @@ pre{margin:0;background:#f8f9fa;border:1px solid var(--line);border-radius:13px;
 </header>
 <div class="layout">
 <nav class="rail">
-  <button class="active" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>概览</span></button>
+  <button data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>概览</span></button>
+  <button data-view="ordinary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 8h4M6 12h12"/></svg><span>普通操控</span></button>
   <button data-view="capture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></svg><span>截图与坐标</span></button>
   <button data-view="modes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg><span>指针与模式</span></button>
   <button data-view="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-3 3-3-3 3-3z"/></svg><span>工具与识别</span></button>
@@ -153,6 +154,80 @@ pre{margin:0;background:#f8f9fa;border:1px solid var(--line);border-radius:13px;
   <div class="card">
     <h2>调用日志</h2>
     <div class="log" id="log">尚未连接。</div>
+  </div>
+</section>
+<!-- ============ 普通操控 ============ -->
+<section id="ordinary">
+  <h1>普通桌面操控</h1>
+  <p class="lead">为日常办公与桌面任务优化：优先读文本和窗口结构，少截图、少往返。以下工具不会弹窗，写操作会明确标注。</p>
+  <div class="card">
+    <h2>剪贴板（文字通道）</h2>
+    <p class="small">长文本和中文走剪贴板 + Ctrl+V，比逐字符输入快很多；只读纯文本，不返回图片/文件。</p>
+    <label class="field"><span>文本内容</span><textarea id="clipText" rows="4" style="height:96px;padding:10px 13px" placeholder="要写入剪贴板的文字，或读取后显示在这里"></textarea></label>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-tonal" onclick="clipboardGet()">读取剪贴板</button>
+      <button class="btn btn-filled" onclick="clipboardSet()">写入剪贴板</button>
+      <button class="btn btn-outline" onclick="sendShortcut('ctrl+v')">粘贴到当前窗口</button>
+      <button class="btn btn-outline" onclick="copyThenGet()">复制选中内容并读取</button>
+    </div>
+    <pre id="clipOut" style="margin-top:12px">尚未调用。</pre>
+  </div>
+  <div class="card">
+    <h2>只读文件 / 目录</h2>
+    <div class="grid g3">
+      <label class="field"><span>操作</span><select id="fileAction"><option value="read">read 读文本</option><option value="list">list 列目录</option></select></label>
+      <label class="field"><span>绝对路径（支持 %USERPROFILE%）</span><input id="filePath" type="text" placeholder="C:/Users/HP/Desktop/notes.txt"></label>
+      <label class="field"><span>最多读取字节</span><input id="fileMax" type="number" value="65536"></label>
+    </div>
+    <div class="row"><button class="btn btn-tonal" onclick="fileRead()">读取（只读）</button><span class="small">拒绝密钥类文件与二进制；绝不写入、删除或执行。</span></div>
+    <pre id="fileOut" style="margin-top:12px">尚未调用。</pre>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h2>窗口列表</h2>
+      <div class="grid g2">
+        <label class="field"><span>过滤标题或类名（可选）</span><input id="winFilter" type="text" placeholder="例如 Chrome / Notepad"></label>
+        <label class="field"><span>最多返回</span><input id="winLimit" type="number" value="50"></label>
+      </div>
+      <div class="row"><button class="btn btn-tonal" onclick="listWindows()">列出窗口</button></div>
+      <pre id="winOut" style="margin-top:12px">尚未调用。</pre>
+    </div>
+    <div class="card">
+      <h2>控件查找</h2>
+      <p class="small">在前台窗口的 Win32 控件树里按名称/类名查找，直接给出可点击的屏幕中心点。网页内容不在其中，网页请用 OCR 或截图。</p>
+      <div class="grid g2">
+        <label class="field"><span>查找文字</span><input id="elText" type="text" placeholder="例如 保存 / Button"></label>
+        <label class="field"><span>最多返回</span><input id="elLimit" type="number" value="20"></label>
+      </div>
+      <div class="row"><button class="btn btn-tonal" onclick="findElement()">查找控件</button></div>
+      <pre id="elOut" style="margin-top:12px">尚未调用。</pre>
+    </div>
+  </div>
+  <div class="card">
+    <h2>一次填入表单</h2>
+    <p class="small">点击输入框 → 输入 → 回车合成一次调用。留空坐标则使用当前已有焦点的输入框。</p>
+    <div class="grid g3">
+      <label class="field"><span>输入框坐标（可选，x,y）</span><input id="formLoc" type="text" placeholder="留空 = 当前焦点"></label>
+      <label class="field"><span>输入方式</span><select id="formMethod"><option value="auto">auto 自动</option><option value="paste">paste 剪贴板</option><option value="type">type 逐字符</option></select></label>
+      <label class="field"><span>填入内容</span><input id="formText" type="text" placeholder="要输入的文字"></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="switchline"><div><b>先 Ctrl+A 清空</b></div><label class="sw"><input type="checkbox" id="formClear"><i></i></label></label>
+      <label class="switchline"><div><b>最后按回车</b></div><label class="sw"><input type="checkbox" id="formEnter"><i></i></label></label>
+      <button class="btn btn-filled" onclick="formFill()">填入</button>
+      <button class="btn btn-outline" onclick="showFocus()">先看前台窗口</button>
+    </div>
+    <div class="note warn">这会向当前前台窗口发送真实输入。不确定目标时，先点「先看前台窗口」确认标题。</div>
+    <pre id="formOut" style="margin-top:12px">尚未调用。</pre>
+  </div>
+  <div class="card">
+    <h2>切换应用</h2>
+    <div class="grid g2">
+      <label class="field"><span>应用名称（例如 chrome / notepad）</span><input id="appName" type="text" placeholder="chrome"></label>
+      <div class="switchline" style="padding-top:26px"><div><b>切换后回报焦点窗口</b><small>避免点到后面的窗口</small></div></div>
+    </div>
+    <div class="row"><button class="btn btn-tonal" onclick="switchApp()">切换应用</button></div>
+    <pre id="appOut" style="margin-top:12px">尚未调用。</pre>
   </div>
 </section>
 <!-- ============ 截图 ============ -->
@@ -310,13 +385,15 @@ pre{margin:0;background:#f8f9fa;border:1px solid var(--line);border-radius:13px;
       <li>Session-Mode-Tool 用 Ctrl+L 退出 pointer lock，避免 Esc 误关游戏菜单。</li>
       <li>Wait-Change-Tool 等画面/标题变化；Click-Tool 的 verify 回报点击前后画面差异。</li>
       <li>Template-Match-Tool：纯 Go 模板匹配 + 画框标注，对应「特殊图形识别」。</li>
+      <li>普通桌面操控：剪贴板读写、只读文件/目录、窗口列表、控件查找、一次填入表单、切换应用回报焦点。</li>
+      <li>OCR-Tool：目标机 Windows.Media.Ocr 离线识别，返回文字与带编号词框的标注图。</li>
     </ul>
   </div>
   <div class="card">
     <h2>做不到 / 需你确认</h2>
     <ul>
       <li><b>游戏内光标坐标</b>：它在云串流视频帧里，Win32 读不到。截图 meta 提供 last_attach_click 作为提示点，不是真实读取值。</li>
-      <li><b>完整实时 OCR</b>：本机有 Windows.Media.Ocr（zh-Hans-CN），但当前环境禁止加载 WinRT 互操作程序集，无法端到端验证。可选方案：在目标机部署 C#/WinRT 小助手，或接你提供的 OCR API。未经验证，不随本版交付。</li>
+      <li><b>完整实时 OCR</b>：当前是按需调用，不是每帧实时。全屏识别实测约 12 秒，长文本会明显拖慢交互；小区域会更快。</li>
       <li><b>网页 DOM / CDP</b>：需要 Chrome 带 --remote-debugging-port 重启，会改变现有浏览器会话，未强制启用。</li>
       <li><b>pointer lock 退出是否影响你的游戏</b>：需在真实 GFN 上目视确认一次；服务只记录操作模式，不声称读到了浏览器内部状态。</li>
     </ul>
@@ -378,6 +455,18 @@ async function runOCR(){const a={language:$('ocrLang').value,annotate:$('ocrAnno
     $('ocrWords').textContent=JSON.stringify({language:meta.language,word_count:meta.word_count,ocr_ms:meta.ocr_ms,words:meta.words},null,2);
     const img=imageOf(r);if(img){$('ocrImg').src=img}else{$('ocrImg').src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}
     snack('OCR 完成 · '+meta.word_count+' 词 · '+meta.ocr_ms+' ms')}catch(e){$('ocrText').textContent=e.message}}
+function showOut(id,r){const t=textOf(r);$(id).textContent=t&&t.length?t:'(工具未返回文本)'}
+function parseLoc(raw){if(!raw||!raw.trim())return null;const p=raw.split(',').map(Number);if(p.length!==2||p.some(x=>!isFinite(x))){snack('坐标格式应为 x,y');return undefined}return p}
+async function clipboardGet(){try{const r=await callSafe('Clipboard-Tool',{action:'get'});const j=JSON.parse(textOf(r));$('clipText').value=j.text||'';showOut('clipOut',r);snack('已读取 '+(j.chars||0)+' 字符')}catch(e){$('clipOut').textContent=e.message}}
+async function clipboardSet(){const t=$('clipText').value;try{const r=await callSafe('Clipboard-Tool',{action:'set',text:t});showOut('clipOut',r);snack('已写入 '+(t.length)+' 字符，可粘贴')}catch(e){$('clipOut').textContent=e.message}}
+async function sendShortcut(s){try{const r=await callSafe('Shortcut-Tool',{shortcut:s});$('clipOut').textContent=textOf(r);snack('已发送 '+s)}catch(e){$('clipOut').textContent=e.message}}
+async function copyThenGet(){try{await callSafe('Shortcut-Tool',{shortcut:'ctrl+c'});const r=await callSafe('Clipboard-Tool',{action:'get'});const j=JSON.parse(textOf(r));$('clipText').value=j.text||'';showOut('clipOut',r);snack('已复制并读取 '+(j.chars||0)+' 字符')}catch(e){$('clipOut').textContent=e.message}}
+async function fileRead(){const p=$('filePath').value.trim();if(!p){snack('请填写路径');return}try{const a={action:$('fileAction').value,path:p};if(a.action==='read')a.max_bytes=Number($('fileMax').value);const r=await callSafe('File-Tool',a);showOut('fileOut',r)}catch(e){$('fileOut').textContent=e.message}}
+async function listWindows(){try{const r=await callSafe('Window-List-Tool',{filter:$('winFilter').value.trim(),limit:Number($('winLimit').value)});showOut('winOut',r)}catch(e){$('winOut').textContent=e.message}}
+async function findElement(){const t=$('elText').value.trim();if(!t){snack('请填写查找文字');return}try{const r=await callSafe('Find-Element-Tool',{text:t,limit:Number($('elLimit').value)});showOut('elOut',r)}catch(e){$('elOut').textContent=e.message}}
+async function showFocus(){try{const r=await callSafe('Status-Tool');const s=JSON.parse(textOf(r));$('formOut').textContent=JSON.stringify({foreground_window:s.foreground_window,cursor:s.cursor,mode:s.mode},null,2)}catch(e){$('formOut').textContent=e.message}}
+async function formFill(){const text=$('formText').value;if(!text){snack('请填写要输入的文字');return}const loc=parseLoc($('formLoc').value);if(loc===undefined)return;const a={text,method:$('formMethod').value,clear:$('formClear').checked,press_enter:$('formEnter').checked};if(loc)a.loc=loc;try{const r=await callSafe('Form-Fill-Tool',a);showOut('formOut',r);snack('已填入')}catch(e){$('formOut').textContent=e.message}}
+async function switchApp(){const n=$('appName').value.trim();if(!n){snack('请填写应用名称');return}try{const r=await callSafe('App-Tool',{mode:'switch',name:n});showOut('appOut',r);snack('已切换，焦点见输出')}catch(e){$('appOut').textContent=e.message}}
 function bindSettings(s){$('sFormat').value=s.screenshot.format;$('sQ').value=s.screenshot.quality;$('sQV').textContent=s.screenshot.quality;$('sScale').value=s.screenshot.scale;$('sSV').textContent=Number(s.screenshot.scale).toFixed(2);$('sComp').value=s.screenshot.compression;$('sMin').value=s.screenshot.min_region_pixels;$('sMark').checked=s.screenshot.mark_cursor;
   $('iChar').value=s.input.char_delay_ms;$('iDrag').value=s.input.drag_delay_ms;$('iHold').value=s.input.shortcut_hold_ms;$('iScroll').value=s.input.scroll_pre_delay_ms;
   $('pMode').value=s.pointer.mode;$('pEasing').value=s.pointer.easing;$('pSteps').value=s.pointer.steps;$('pDur').value=s.pointer.duration_ms;$('pJit').value=s.pointer.jitter_px;syncRange('pSteps','pStepsV');syncRange('pDur','pDurV');syncRange('pJit','pJitV');

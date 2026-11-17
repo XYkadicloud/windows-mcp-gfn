@@ -23,9 +23,9 @@ type FrameSpec struct {
 
 type FrameMeta struct {
 	Index     int    `json:"index"`
-	Timestamp string `json:"timestamp"`  // 15:04:05.000
-	FullTime  string `json:"full_time"`  // 2006-01-02 15:04:05.000
-	OffsetMs  int64  `json:"offset_ms"`  // 相对第一帧
+	Timestamp string `json:"timestamp"` // 15:04:05.000
+	FullTime  string `json:"full_time"` // 2006-01-02 15:04:05.000
+	OffsetMs  int64  `json:"offset_ms"` // 相对第一帧
 }
 
 // FrameSheet 是多帧拼图的结果：一张 PNG + 每帧时间帧戳元数据。

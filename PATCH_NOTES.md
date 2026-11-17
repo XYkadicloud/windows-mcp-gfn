@@ -26,6 +26,7 @@
 | `0.4.3-gfn` | **重写 UI Automation 层为 Win32 窗口树后端**；`State-Tool` / `App-Tool(switch)` / `Scrape-Tool` 恢复可用；普通桌面控制回归 `22/22` + `8/8` |
 | `0.4.4-gfn` | 收尾优化：移除 `go-ole` 依赖、过滤壳窗口、补齐 `use_dom` / `Scrape-Tool` 诚实文案；只读回归 `13/13` |
 | `0.5.0-gfn` | **性能与 token 优化**：截图新增 `scale` / `max_width` / `format` / `quality` / `compression`；像素转换改 32 位字批量交换；多帧拼图支持 JPEG；输入工具延迟参数化；`StreamAttach` 前置等待 80→30ms |
+| `0.6.2-gfn` | **普通桌面操控**：剪贴板读写、只读文件/目录、窗口列表、控件查找、一次填入表单、切换应用回报焦点；控制台新增「普通操控」页；33 工具 |
 | `0.6.1-gfn` | **OCR 文字识别与标注**：Windows.Media.Ocr 离线识别 + 词框屏幕坐标 + 标注截图；28 工具 |
 | `0.6.0-gfn` | **可观测性 / 可视化面板**：截图坐标映射与光标标记、UI/游戏模式切换、等待变化、点击校验、模板匹配标注、设置持久化、Material 风格单文件控制台；22 → 27 工具 |
 
@@ -631,4 +632,60 @@ C# 编译器虽然在目标机存在，但 `csc.exe` 对 `System32\WinMetadata\*
 ### 15.4 图形面板
 
 `tools/console.html` 增加「OCR 文字」页：识别区域、语言、标注开关、文字直出（可复制给 AI）、标注截图预览、词框坐标表。JS 语法检查通过。
+
+---
+
+## 16. `0.6.2-gfn`：面向普通电脑操控的优化
+
+用户明确「目前先做具体给电脑普通操控用的」。这一版不再围绕 GFN，而是补齐日常桌面任务里最费往返的几步。
+
+### 16.1 新增工具（28 → 33）
+
+| 工具 | 解决的问题 | 关键参数 |
+|---|---|---|
+| `Clipboard-Tool` | AI 端与电脑之间搬文字，长文本/中文比逐字符快一个数量级 | `action=get\|set`, `text` |
+| `File-Tool` | `Powershell-Tool` 默认关闭后，AI 缺少只读查看文件/目录的手段 | `action=read\|list`, `path`, `max_bytes` |
+| `Window-List-Tool` | 点击前先确认目标窗口，避免点到背后的窗口 | `filter`, `limit` |
+| `Find-Element-Tool` | 不再从截图猜按钮坐标，直接在 Win32 HWND 树里按名称/类名找 | `text`, `limit` |
+| `Form-Fill-Tool` | 「点输入框 → 输入 → 回车」由 3 次 MCP 往返合并成 1 次 | `loc`, `text`, `clear`, `press_enter`, `method=auto\|type\|paste` |
+
+`App-Tool(mode=switch)` 切换后额外调用 `service.WindowInfo(0)`，返回真实聚焦窗口的标题与矩形，避免误判切换结果。
+
+### 16.2 安全边界
+
+- `File-Tool` 只允许 `read` / `list`，拒绝 `.key/.pem/.ppk/.pfx/.p12/.exe/.dll/.zip/.7z`、`deploy_token.txt`、`.env`、`config.yaml`、`id_rsa*`、`AppData`、`.ssh`、`.aws`、`.workbuddy-ai`；UTF-8 校验通过才返回，上限 1 MB。
+- `Clipboard-Tool` 只处理 `CF_UNICODETEXT`，不读图片/文件，不启动 PowerShell。
+- `Form-Fill-Tool` 会发送真实输入，因此参数校验必须在任何 `SendInput` 之前完成（见 16.4）。
+
+### 16.3 剪贴板实现细节
+
+`internal/desktop/clipboard.go` 用 `OpenClipboard` / `GetClipboardData(CF_UNICODETEXT)` / `GlobalLock` / `GlobalSize` 读取；写入用 `GlobalAlloc(GMEM_MOVEABLE)` + `GlobalLock` + `SetClipboardData`。
+
+`golang.org/x/sys@v0.16.0` 没有 `GlobalLock` 的 Go 封装，`NewProc.Call` 返回 `uintptr`；直接 `unsafe.Pointer(ptr)` 会被 `go vet` 的 `unsafeptr` 判为 misuse。这里改为通过 `reflect.SliceHeader` 建立 `[]uint16` 视图：内存由 `GlobalAlloc` 持有，不在 Go heap 上、GC 不可见，且只在锁定期间访问，因此该模式在本场景成立。同时补上 `SetClipboardData` 失败时的 `GlobalFree`，避免句柄泄漏。
+
+结果：`go vet ./...` 从 2 条 warning 变为 0。
+
+### 16.4 测试中发现并修复的两个真实缺陷
+
+新增 `internal/tools/ordinary_test.go`（纯参数校验，不发输入、不开窗口）时暴露：
+
+1. `Find-Element-Tool` 的 `text="  "`（纯空格）没有触发必填校验，会拿空格去遍历控件树。修复：`strings.TrimSpace` 后再判断。
+2. `Form-Fill-Tool` 传入 `loc=[100]`（长度错误）时旧代码只是把 `haveLoc` 置回 false，**静默忽略错误参数并继续输入文字**。修复：只要 `loc` 字段存在就必须严格校验为 2 个整数，否则直接返回错误，绝不进入输入层。
+
+同时更新了 `internal/mcp/server_test.go` 三处过时断言（服务名 `windows-mcp-go-gfn`、`protocolVersion 2025-06-18`、工具返回值为 `[]Content`），使 `go test -short ./...` 全绿。
+
+### 16.5 图形面板
+
+`tools/console.html` 增加「普通操控」页：剪贴板读写/粘贴/复制选中、只读文件、窗口列表、控件查找、一次填入表单（含「先看前台窗口」确认）、切换应用；关于页同步修正了 OCR 那一栏此前「未交付」的过时描述。
+
+### 16.6 验证状态
+
+| 项目 | 结果 |
+|---|---|
+| `go vet ./...` | 通过，0 warning |
+| `go test -short ./...` | 4 个包全部 ok |
+| `go build` | `dist/windows-mcp-gfn.exe` + `dist/windows-mcp-gfn-svc.exe` 均成功 |
+| `-selfcheck` | `version 0.6.2-gfn` / `tool_count 33` / shell disabled / 未发送任何输入 |
+| JS 语法 | `node --check` 通过 |
+| 目标机部署 | **尚未部署**；`/health` 仍是 `0.6.1-gfn` / 28 tools，自启动保持 Disabled |
 

@@ -345,8 +345,8 @@ func GameActionTool(service *desktop.Service) mcp.Tool {
 				"action":      map[string]interface{}{"type": "string", "description": "Action id from Quick-Action-List-Tool"},
 				"duration_ms": map[string]interface{}{"type": "integer", "default": 400, "minimum": 0, "maximum": 60000},
 				"value":       map[string]interface{}{"type": "integer", "default": 60, "description": "Camera look distance"},
-				"repeat":       map[string]interface{}{"type": "integer", "default": 1, "minimum": 1, "maximum": 50},
-				"dry_run":      map[string]interface{}{"type": "boolean", "default": false},
+				"repeat":      map[string]interface{}{"type": "integer", "default": 1, "minimum": 1, "maximum": 50},
+				"dry_run":     map[string]interface{}{"type": "boolean", "default": false},
 			},
 			"required": []string{"action"},
 		},
@@ -414,9 +414,9 @@ func ChainCapabilityTool(service *desktop.Service) mcp.Tool {
 		InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
 		Handler: func(params map[string]interface{}) (interface{}, error) {
 			return asJSON(map[string]interface{}{
-				"service":       "windows-mcp-go-gfn",
-				"backend":       "sendinput_user_mode",
-				"is_real_hid":   false,
+				"service":        "windows-mcp-go-gfn",
+				"backend":        "sendinput_user_mode",
+				"is_real_hid":    false,
 				"injected_flags": []string{"LLKHF_INJECTED", "LLMHF_INJECTED"},
 				"chains": map[string]interface{}{
 					"A_web_dom": map[string]interface{}{

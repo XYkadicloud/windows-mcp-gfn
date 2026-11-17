@@ -145,11 +145,11 @@ func WaitChangeTool(service *desktop.Service) mcp.Tool {
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
-				"mode":          map[string]interface{}{"type": "string", "enum": []string{"pixels", "title", "either"}, "default": "pixels"},
-				"region":        map[string]interface{}{"type": "array", "description": "Optional [x,y,w,h] watch region; default whole screen", "items": map[string]interface{}{"type": "integer"}, "minItems": 4, "maxItems": 4},
-				"timeout_ms":    map[string]interface{}{"type": "integer", "default": 10000, "minimum": 100, "maximum": 300000},
-				"interval_ms":   map[string]interface{}{"type": "integer", "default": 250, "minimum": 50, "maximum": 5000},
-				"threshold":     map[string]interface{}{"type": "number", "default": 3, "description": "Mean absolute luminance diff (0-255) that counts as a change"},
+				"mode":           map[string]interface{}{"type": "string", "enum": []string{"pixels", "title", "either"}, "default": "pixels"},
+				"region":         map[string]interface{}{"type": "array", "description": "Optional [x,y,w,h] watch region; default whole screen", "items": map[string]interface{}{"type": "integer"}, "minItems": 4, "maxItems": 4},
+				"timeout_ms":     map[string]interface{}{"type": "integer", "default": 10000, "minimum": 100, "maximum": 300000},
+				"interval_ms":    map[string]interface{}{"type": "integer", "default": 250, "minimum": 50, "maximum": 5000},
+				"threshold":      map[string]interface{}{"type": "number", "default": 3, "description": "Mean absolute luminance diff (0-255) that counts as a change"},
 				"title_contains": map[string]interface{}{"type": "string", "description": "With mode=title/either: wait until the foreground title CONTAINS this text"},
 			},
 		},
@@ -175,7 +175,10 @@ func WaitChangeTool(service *desktop.Service) mcp.Tool {
 			x, y, w, h := 0, 0, 0, 0
 			if raw, ok := params["region"].([]interface{}); ok && len(raw) == 4 {
 				var ok1, ok2, ok3, ok4 bool
-				x, ok1 = toInt(raw[0]); y, ok2 = toInt(raw[1]); w, ok3 = toInt(raw[2]); h, ok4 = toInt(raw[3])
+				x, ok1 = toInt(raw[0])
+				y, ok2 = toInt(raw[1])
+				w, ok3 = toInt(raw[2])
+				h, ok4 = toInt(raw[3])
 				if !ok1 || !ok2 || !ok3 || !ok4 || w <= 0 || h <= 0 {
 					return nil, fmt.Errorf("region must be [x,y,w,h] with positive w/h")
 				}

@@ -45,7 +45,7 @@ func CaptureFramesTool(service *desktop.Service) mcp.Tool {
 				},
 				"region": map[string]interface{}{
 					"type": "array", "description": "optional [x,y,width,height] to watch only part of the screen",
-					"items": map[string]interface{}{"type": "integer"},
+					"items":    map[string]interface{}{"type": "integer"},
 					"minItems": 4, "maxItems": 4,
 				},
 				"format": map[string]interface{}{
@@ -84,20 +84,20 @@ func CaptureFramesTool(service *desktop.Service) mcp.Tool {
 				return nil, err
 			}
 			meta, _ := json.Marshal(map[string]interface{}{
-				"ok":            true,
-				"mime":          sheet.Mime,
-				"backend":       "gdi_bitblt_multiframe_box_downscale",
-				"frame_count":   len(sheet.Frames),
-				"sheet_width":   sheet.Width,
-				"sheet_height":  sheet.Height,
-				"thumb_width":   sheet.ThumbW,
-				"thumb_height":  sheet.ThumbH,
-				"cols":          sheet.Cols,
-				"rows":          sheet.Rows,
-				"region":        sheet.Region,
-				"base64_chars":  len(sheet.ImageBase64),
-				"frames":        sheet.Frames,
-				"hint":          "把这张拼图连同 frames 元数据交给视觉模型（如本地 Ollama 的 llava / qwen2-vl）即可一次总结多帧变化；普通静态画面/游戏用 Screenshot-Tool。",
+				"ok":             true,
+				"mime":           sheet.Mime,
+				"backend":        "gdi_bitblt_multiframe_box_downscale",
+				"frame_count":    len(sheet.Frames),
+				"sheet_width":    sheet.Width,
+				"sheet_height":   sheet.Height,
+				"thumb_width":    sheet.ThumbW,
+				"thumb_height":   sheet.ThumbH,
+				"cols":           sheet.Cols,
+				"rows":           sheet.Rows,
+				"region":         sheet.Region,
+				"base64_chars":   len(sheet.ImageBase64),
+				"frames":         sheet.Frames,
+				"hint":           "把这张拼图连同 frames 元数据交给视觉模型（如本地 Ollama 的 llava / qwen2-vl）即可一次总结多帧变化；普通静态画面/游戏用 Screenshot-Tool。",
 				"timestamp_note": "每帧时间是采集瞬间的本机墙钟时间，帧戳已直接绘制在对应缩略图下方。",
 			})
 			return []mcp.Content{

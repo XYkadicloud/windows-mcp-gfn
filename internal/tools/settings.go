@@ -25,7 +25,7 @@ func SettingsTool(service *desktop.Service) mcp.Tool {
 					"type": "string", "enum": []string{"get", "set", "reset"}, "default": "get",
 				},
 				"patch": map[string]interface{}{
-					"type": "object",
+					"type":        "object",
 					"description": "Partial settings object for action='set', e.g. {\"screenshot\":{\"format\":\"jpeg\",\"quality\":75},\"pointer\":{\"jitter_px\":2}}",
 				},
 			},

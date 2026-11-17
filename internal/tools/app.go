@@ -24,20 +24,20 @@ func AppTool(service *desktop.Service) mcp.Tool {
 					"description": "Operation mode",
 					"enum":        []string{"launch", "resize", "switch"},
 				},
-			"name": map[string]interface{}{
-				"type":        "string",
-				"description": "Executable path or application name for launch/switch mode",
-			},
-			"args": map[string]interface{}{
-				"type":        "array",
-				"description": "Optional command-line arguments for launch mode, e.g. [\"--new-window\", \"https://play.geforcenow.com/\"]. Each item is passed as ONE argument; no shell/cmd.exe interpretation.",
-				"items":       map[string]interface{}{"type": "string"},
-			},
-			"url": map[string]interface{}{
-				"type":        "string",
-				"description": "Convenience for launch mode: appended as the last argument (when 'name' is given), or opened in the DEFAULT browser when 'name' is omitted.",
-			},
-			"window_loc": map[string]interface{}{
+				"name": map[string]interface{}{
+					"type":        "string",
+					"description": "Executable path or application name for launch/switch mode",
+				},
+				"args": map[string]interface{}{
+					"type":        "array",
+					"description": "Optional command-line arguments for launch mode, e.g. [\"--new-window\", \"https://play.geforcenow.com/\"]. Each item is passed as ONE argument; no shell/cmd.exe interpretation.",
+					"items":       map[string]interface{}{"type": "string"},
+				},
+				"url": map[string]interface{}{
+					"type":        "string",
+					"description": "Convenience for launch mode: appended as the last argument (when 'name' is given), or opened in the DEFAULT browser when 'name' is omitted.",
+				},
+				"window_loc": map[string]interface{}{
 					"type":        "array",
 					"description": "Window location [x, y] for resize mode",
 					"items": map[string]interface{}{
@@ -65,20 +65,20 @@ func AppTool(service *desktop.Service) mcp.Tool {
 			}
 
 			switch mode {
-		case "launch":
-			name, _ := params["name"].(string)
-			args := parseStringArgs(params["args"])
-			url := strArg(params, "url", "")
-			if url != "" {
-				args = append(args, url)
-			}
-			if strings.TrimSpace(name) == "" {
-				if url == "" {
-					return nil, fmt.Errorf("name or url is required for launch mode")
+			case "launch":
+				name, _ := params["name"].(string)
+				args := parseStringArgs(params["args"])
+				url := strArg(params, "url", "")
+				if url != "" {
+					args = append(args, url)
 				}
-				return launchDefaultBrowser(url)
-			}
-			return launchApp(name, args)
+				if strings.TrimSpace(name) == "" {
+					if url == "" {
+						return nil, fmt.Errorf("name or url is required for launch mode")
+					}
+					return launchDefaultBrowser(url)
+				}
+				return launchApp(name, args)
 
 			case "resize":
 				locRaw, hasLoc := params["window_loc"].([]interface{})
@@ -98,9 +98,20 @@ func AppTool(service *desktop.Service) mcp.Tool {
 			case "switch":
 				name, ok := params["name"].(string)
 				if !ok {
-					return nil, fmt.Errorf("name is required for switch mode")
+					return nil, fmt.Errorf("name is required for switch mode (e.g. {\"mode\":\"switch\",\"name\":\"Chrome\"})")
 				}
-				return switchToApp(service, name)
+				msg, err := switchToApp(service, name)
+				if err != nil {
+					return nil, err
+				}
+				// 切换后立刻回报真实聚焦窗口的标题和矩形，避免点到后面的窗口。
+				focus, ferr := service.WindowInfo(0)
+				if ferr != nil {
+					return asJSON(map[string]interface{}{"ok": true, "message": msg,
+						"focus": map[string]interface{}{"available": false, "error": ferr.Error()}}), nil
+				}
+				focus["available"] = true
+				return asJSON(map[string]interface{}{"ok": true, "message": msg, "focus": focus}), nil
 
 			default:
 				return nil, fmt.Errorf("unsupported mode: %s", mode)

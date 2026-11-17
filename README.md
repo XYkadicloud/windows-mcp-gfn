@@ -3,17 +3,17 @@
 **A Go MCP server that controls a Windows desktop, with a verified input path
 for browser-based cloud game streaming (GeForce NOW web).**
 
-Version `0.6.1-gfn` - MCP Streamable HTTP - 28 tools - single executable, no
+Version `0.6.2-gfn` - MCP Streamable HTTP - 33 tools - single executable, no
 runtime dependencies. Based on the existing open-source Go project
 `ilibx/windows-mcp-go` (a fork of `itsharex/windows-mcp-go`), not a from-scratch
 rewrite.
 
 | Item | Value |
 |---|---|
-| Version | `0.6.1-gfn` |
+| Version | `0.6.2-gfn` |
 | Protocol | MCP Streamable HTTP, `protocolVersion: 2025-06-18` |
 | Endpoint | `POST /mcp`, `GET /health` |
-| Tools | 22 (9 read-only perception + 13 input; shell tool disabled by default) |
+| Tools | 33 (incl. 5 ordinary-desktop tools; shell disabled by default) |
 | Runtime | None. One `.exe`; no Go, Python, or .NET required on the target |
 | License | MIT |
 
@@ -70,6 +70,32 @@ For Claude Desktop / other MCP clients that only support `stdio`, see
 
 ---
 
+## What is new in 0.6.2
+
+Ordinary desktop control is now a first-class path, not just a side effect of
+the game input layer:
+
+- `Clipboard-Tool(get|set)`: direct Win32 CF_UNICODETEXT read/write, no
+  PowerShell and no window. Combined with `Shortcut-Tool(ctrl+v)`, long text
+  and CJK input are much faster than character-by-character injection.
+- `File-Tool(read|list)`: read-only UTF-8 text / directory listing. Refuses
+  credential-like names (`.key`, `.pem`, `.env`, `deploy_token.txt`,
+  `config.yaml`, `AppData`, `.ssh`, ...) and binary files.
+- `Window-List-Tool`: visible top-level windows with title, class, PID and
+  rectangle, with an optional filter.
+- `Find-Element-Tool`: searches the foreground window's Win32 HWND tree by
+  name/class and returns the center screen coordinate plus a ready-to-copy
+  `Click-Tool` payload. Web page contents are not exposed here.
+- `Form-Fill-Tool`: one call for "click field -> type/paste -> Enter";
+  `method=auto` switches to clipboard paste for text longer than 40 chars.
+- `App-Tool(mode=switch)` now reports the actually focused window after the
+  switch, so an AI can confirm it did not click a background window.
+- `tools/console.html` gained a "普通操控" page for all of the above.
+- Validation hardening: blank `Find-Element-Tool.text` and malformed
+  `Form-Fill-Tool.loc` are now rejected before any input event is sent.
+- `go vet ./...` and `go test -short ./...` are clean; static self-check
+  reports 33 tools.
+
 ## What is new in 0.6.0
 
 - `Screenshot-Tool` meta now carries `image_to_screen` (explicit image-pixel -> screen-coordinate mapping), the Windows cursor position, a session hint and low-information crop warnings. `preset=sharp|balanced|fast|token` removes parameter guesswork; `mark_cursor=true` draws a crosshair on the Windows cursor.
@@ -83,11 +109,11 @@ For Claude Desktop / other MCP clients that only support `stdio`, see
 ## Repository layout
 
 ```
-cmd/windows-mcp/        main.go - 22 tool registration, HTTP transport, token gate
+cmd/windows-mcp/        main.go - 33 tool registration, HTTP transport, token gate
 internal/desktop/       Win32 input, screenshot (CreateDIBSection), 3 pointer modes,
                         multi-frame sheet, game/scancode primitives, window tree UIA
 internal/mcp/           JSON-RPC / Streamable HTTP server, image content blocks
-internal/tools/         22 MCP tool definitions
+internal/tools/         33 MCP tool definitions
 internal/uiautomation/  Win32 HWND-tree backend (replaced broken COM/IDispatch)
 dist/                   windows-mcp-gfn.exe (CLI) + windows-mcp-gfn-svc.exe (no console)
 tools/                  parameterized MCP client, config template, launcher

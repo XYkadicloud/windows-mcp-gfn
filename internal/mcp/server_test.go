@@ -13,8 +13,8 @@ func TestNewServer(t *testing.T) {
 		t.Fatal("Server is nil")
 	}
 
-	if server.name != "windows-mcp" {
-		t.Errorf("Server name = %s, want windows-mcp", server.name)
+	if server.name != "windows-mcp-go-gfn" {
+		t.Errorf("Server name = %s, want windows-mcp-go-gfn", server.name)
 	}
 
 	if server.tools == nil {
@@ -76,8 +76,8 @@ func TestHandleInitialize(t *testing.T) {
 		t.Fatal("Result is not a map")
 	}
 
-	if result["protocolVersion"] != "2024-11-05" {
-		t.Errorf("Protocol version = %v, want 2024-11-05", result["protocolVersion"])
+	if result["protocolVersion"] != "2025-06-18" {
+		t.Errorf("Protocol version = %v, want 2025-06-18", result["protocolVersion"])
 	}
 }
 
@@ -157,13 +157,14 @@ func TestHandleCallTool(t *testing.T) {
 		t.Fatal("Result is not a map")
 	}
 
-	content, ok := result["content"].([]map[string]interface{})
+	// 截图类工具返回真正的 image content block，因此这里统一是 []Content。
+	content, ok := result["content"].([]Content)
 	if !ok {
-		t.Fatal("Content is not an array")
+		t.Fatalf("Content is %T, want []Content", result["content"])
 	}
 
-	if len(content) == 0 {
-		t.Error("Content is empty")
+	if len(content) == 0 || content[0].Type != "text" || content[0].Text != "test result" {
+		t.Errorf("Unexpected content: %+v", content)
 	}
 }
 

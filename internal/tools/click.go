@@ -11,7 +11,7 @@ import (
 // ClickTool 创建点击工具
 func ClickTool(service *desktop.Service) mcp.Tool {
 	return mcp.Tool{
-		Name:        "Click-Tool",
+		Name: "Click-Tool",
 		Description: "Performs mouse clicks at specified SCREEN coordinates [x, y]. Supports button types: left (default), right (context menu), middle. Supports clicks: 1 (single), 2 (double), 3 (triple). " +
 			"If you got coordinates from a scaled screenshot, convert them with Screenshot-Tool meta image_to_screen first. " +
 			"Set verify=true to capture a small fingerprint of the clicked area before/after and report whether the screen actually changed.",

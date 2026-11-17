@@ -33,9 +33,10 @@ func parsePoints(v interface{}) ([][2]int, error) {
 }
 
 // PointerModeTool 把三种指针输入模式统一到一个工具里：
-//   teleport —— 瞬移（SetCursorPos），保留现有 Move-Tool 行为；
-//   trackpad —— 连续相对滑动 + 缓动 + 抖动，像触控板平移，适合 pointer lock / 云游戏；
-//   touch    —— Windows 触控注入（PT_TOUCH），产生 pointerType=touch 的 trusted 事件。
+//
+//	teleport —— 瞬移（SetCursorPos），保留现有 Move-Tool 行为；
+//	trackpad —— 连续相对滑动 + 缓动 + 抖动，像触控板平移，适合 pointer lock / 云游戏；
+//	touch    —— Windows 触控注入（PT_TOUCH），产生 pointerType=touch 的 trusted 事件。
 func PointerModeTool(service *desktop.Service) mcp.Tool {
 	return mcp.Tool{
 		Name: "Pointer-Mode-Tool",
@@ -65,7 +66,7 @@ func PointerModeTool(service *desktop.Service) mcp.Tool {
 				"x": map[string]interface{}{"type": "integer", "description": "teleport: absolute target X; touch: single contact X when points is omitted"},
 				"y": map[string]interface{}{"type": "integer", "description": "teleport: absolute target Y; touch: single contact Y when points is omitted"},
 				"click": map[string]interface{}{
-					"type":        "boolean", "default": false,
+					"type": "boolean", "default": false,
 					"description": "teleport: also click at x,y after moving",
 				},
 				"button": map[string]interface{}{
@@ -73,8 +74,8 @@ func PointerModeTool(service *desktop.Service) mcp.Tool {
 					"description": "teleport: button used when click=true",
 				},
 				// --- trackpad ---
-				"dx": map[string]interface{}{"type": "integer", "description": "trackpad: relative X delta in pixels (can be negative)"},
-				"dy": map[string]interface{}{"type": "integer", "description": "trackpad: relative Y delta in pixels (can be negative)"},
+				"dx":   map[string]interface{}{"type": "integer", "description": "trackpad: relative X delta in pixels (can be negative)"},
+				"dy":   map[string]interface{}{"type": "integer", "description": "trackpad: relative Y delta in pixels (can be negative)"},
 				"to_x": map[string]interface{}{"type": "integer", "description": "trackpad: absolute target X; if present (with to_y) it overrides dx/dy and is converted to a relative delta"},
 				"to_y": map[string]interface{}{"type": "integer", "description": "trackpad: absolute target Y"},
 				"steps": map[string]interface{}{
@@ -95,7 +96,7 @@ func PointerModeTool(service *desktop.Service) mcp.Tool {
 				},
 				// --- touch ---
 				"points": map[string]interface{}{
-					"type": "array",
+					"type":        "array",
 					"description": "touch: absolute screen coordinates, e.g. [[100,200],[300,240]]. One point = tap/hold; multiple = swipe along the interpolated path",
 					"items": map[string]interface{}{
 						"type": "array", "items": map[string]interface{}{"type": "integer"},

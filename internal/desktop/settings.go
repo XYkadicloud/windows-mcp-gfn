@@ -19,9 +19,9 @@ type ScreenshotSettings struct {
 }
 
 type InputSettings struct {
-	CharDelayMs     int `json:"char_delay_ms"`
-	DragDelayMs     int `json:"drag_delay_ms"`
-	ShortcutHoldMs  int `json:"shortcut_hold_ms"`
+	CharDelayMs      int `json:"char_delay_ms"`
+	DragDelayMs      int `json:"drag_delay_ms"`
+	ShortcutHoldMs   int `json:"shortcut_hold_ms"`
 	ScrollPreDelayMs int `json:"scroll_pre_delay_ms"`
 }
 
@@ -34,7 +34,7 @@ type PointerSettings struct {
 }
 
 type SafetySettings struct {
-	HideCursorOnStream bool `json:"hide_cursor_on_stream"`
+	HideCursorOnStream  bool `json:"hide_cursor_on_stream"`
 	ReleaseOnModeSwitch bool `json:"release_on_mode_switch"`
 }
 

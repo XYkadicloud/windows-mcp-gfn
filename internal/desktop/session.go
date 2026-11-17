@@ -54,10 +54,10 @@ func (s *Service) SetSystemCursorVisible(visible bool) (map[string]interface{}, 
 	s.cursorHideSteps += steps
 
 	return map[string]interface{}{
-		"visible":          visible,
+		"visible":           visible,
 		"show_cursor_count": count,
-		"steps_sent":       steps,
-		"warning":          "ShowCursor is process-wide reference counted; if this process dies while hidden, log off/on to restore the cursor.",
+		"steps_sent":        steps,
+		"warning":           "ShowCursor is process-wide reference counted; if this process dies while hidden, log off/on to restore the cursor.",
 	}, nil
 }
 
@@ -81,7 +81,7 @@ func (s *Service) exitPointerLockBrowserLevel() (map[string]interface{}, error) 
 		return nil, err
 	}
 	return map[string]interface{}{
-		"method": "ctrl+l (browser omnibox focus, releases pointer lock via focus loss) then esc (clears omnibox only)",
+		"method":                        "ctrl+l (browser omnibox focus, releases pointer lock via focus loss) then esc (clears omnibox only)",
 		"esc_delivered_to_page_content": false,
 		"verified_on_real_gfn":          false,
 		"note":                          "请截一张图确认：如果游戏内菜单仍被关闭，说明该串流页面把 Ctrl+L 也转发给了游戏；此时改用窗口焦点切换来退出锁定。",
@@ -120,7 +120,7 @@ func (s *Service) SetSessionMode(mode string) (map[string]interface{}, error) {
 			"ok": true, "mode": SessionModeDesktop,
 			"keys_released": released, "pointer_lock_exit": exit,
 			"recommended_pointer_default": PointerModeTeleport,
-			"warning": "本服务无法读取浏览器真实 pointer lock 标志；请用 Screenshot-Tool 目视确认。",
+			"warning":                     "本服务无法读取浏览器真实 pointer lock 标志；请用 Screenshot-Tool 目视确认。",
 		}, nil
 
 	case SessionModeGame:
@@ -137,9 +137,9 @@ func (s *Service) SetSessionMode(mode string) (map[string]interface{}, error) {
 		}
 		return map[string]interface{}{
 			"ok": true, "mode": SessionModeGame,
-			"cursor": hide,
+			"cursor":                      hide,
 			"recommended_pointer_default": PointerModeTrackpad,
-			"next": []string{"Stream-Attach-Tool 建立 pointer lock", "Mouse-Move-Path-Tool / Game-Key-Tool 操作", "结束时调用 Session-Mode-Tool(mode=ui)"},
+			"next":                        []string{"Stream-Attach-Tool 建立 pointer lock", "Mouse-Move-Path-Tool / Game-Key-Tool 操作", "结束时调用 Session-Mode-Tool(mode=ui)"},
 		}, nil
 
 	case "status", "":
@@ -175,14 +175,14 @@ func (s *Service) SessionStatus() map[string]interface{} {
 	}
 
 	return map[string]interface{}{
-		"mode":                    mode,
-		"pointer_lock_hint":       pointerLockHint,
-		"last_attach_click":       []int{attachClick[0], attachClick[1]},
-		"attach_hwnd":             hwnd,
-		"system_cursor_hidden":    hidden,
-		"held_keys":               held,
-		"foreground_window":       fg,
-		"settings_file":           s.SettingsFilePath(),
-		"note":                    "pointer lock 的真实状态由浏览器掌握，Win32 无法读取；这里返回的是本服务操作模式的提示，不是浏览器状态查询。",
+		"mode":                 mode,
+		"pointer_lock_hint":    pointerLockHint,
+		"last_attach_click":    []int{attachClick[0], attachClick[1]},
+		"attach_hwnd":          hwnd,
+		"system_cursor_hidden": hidden,
+		"held_keys":            held,
+		"foreground_window":    fg,
+		"settings_file":        s.SettingsFilePath(),
+		"note":                 "pointer lock 的真实状态由浏览器掌握，Win32 无法读取；这里返回的是本服务操作模式的提示，不是浏览器状态查询。",
 	}
 }

@@ -1,10 +1,10 @@
-# GeForce NOW / 云游戏接入指南（windows-mcp-go v0.6.1-gfn）
+# GeForce NOW / 云游戏接入指南（windows-mcp-go v0.6.2-gfn）
 
 面向 AI Agent 与人类操作者的使用手册。本构建基于网上已有的 Go 版 `windows-mcp-go`，补齐了网页串流 / 云游戏所需的输入原语，并新增可通过网络直连的 MCP Streamable HTTP 传输。
 
 > **结论先读**：本构建已在**真实 GeForce NOW 网页版 + 《崩坏：星穹铁道》**上实测通过网页文本输入、鼠标点击排队进入游戏、扫描码 `F` / `Esc` / `W` 按键与相对鼠标视角。但**仅限网页版串流**；GFN 原生客户端 / Raw Input / injected filtering 属于 C 类链路，纯用户态 `SendInput` 仍不可用。先调用 `Chain-Capability-Tool` 判断链路，不要盲目重试。
 
-当前部署：`http://192.168.1.100:8090/mcp`，`/health`，`version 0.6.1-gfn`，`tools 28`，`transport streamable-http`。面向 AI 的完整连接教程见 [AI_MCP_GFN_GUIDE.md](../AI_MCP_GFN_GUIDE.md)。
+当前部署：`http://192.168.1.100:8090/mcp`，`/health`，`version 0.6.2-gfn`，`tools 33`，`transport streamable-http`。面向 AI 的完整连接教程见 [AI_MCP_GFN_GUIDE.md](../AI_MCP_GFN_GUIDE.md)。
 
 ---
 
@@ -301,7 +301,7 @@ Release-All-Tool {}
 | `/health` 连不上 | 目标机服务是否在 `Console Session# 1`；Defender 是否生成自动 Block 规则；8090 是否放行；token 是否正确 |
 | 工具列表里没有输入工具 | 是否误加 `-no-input`；检查 `-selfcheck` |
 | 完全没有反应 | 上游 48 字节 `INPUT` 已修复；看 `SendInput sent X of N events` 报错 |
-| 截图报 `failed to get DIB bits` | 已用 `CreateDIBSection` 重写，确认部署的是 `0.6.1-gfn` |
+| 截图报 `failed to get DIB bits` | 已用 `CreateDIBSection` 重写，确认部署的是 `0.6.2-gfn` |
 | 视角不转 / 一转撞屏边 | 用了 `Move-Tool` 绝对定位，改用相对位移 / `trackpad` |
 | WASD 不动但打字可以 | 用了 `Type-Tool`，改用 `Game-Key-Tool` 扫描码 |
 | 按键松不开 | 立即 `Release-All-Tool` |

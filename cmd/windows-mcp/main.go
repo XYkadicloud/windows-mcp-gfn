@@ -12,7 +12,7 @@ import (
 	"github.com/difyz9/windows-mcp-go/internal/tools"
 )
 
-const version = "0.6.1-gfn"
+const version = "0.6.2-gfn"
 
 func main() {
 	transport := flag.String("transport", "stdio",
@@ -64,6 +64,11 @@ func main() {
 		tools.WaitTool(service),
 		tools.WaitChangeTool(service),
 		tools.OCRTool(service, *ocrScript),
+		tools.WindowListTool(service),
+		tools.FindElementTool(service),
+		tools.ClipboardTool(service),
+		tools.FileTool(),
+		tools.FormFillTool(service),
 		tools.CaptureFramesTool(service),
 		tools.TemplateMatchTool(service),
 		tools.SettingsTool(service),

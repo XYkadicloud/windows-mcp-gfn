@@ -17,7 +17,7 @@ func imageSignature(img image.Image) []byte {
 		for x := 0; x < 16; x++ {
 			sx := b.Min.X + x*w/16
 			r, g, bl, _ := img.At(sx, sy).RGBA()
-			sig[y*16+x] = byte((r>>10+g>>10+bl>>10) / 3)
+			sig[y*16+x] = byte((r>>10 + g>>10 + bl>>10) / 3)
 		}
 	}
 	return sig

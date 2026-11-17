@@ -120,7 +120,10 @@ func OCRTool(service *desktop.Service, scriptPath string) mcp.Tool {
 			x, y, w, h := 0, 0, 0, 0
 			if raw, ok := params["region"].([]interface{}); ok && len(raw) == 4 {
 				var ok1, ok2, ok3, ok4 bool
-				x, ok1 = toInt(raw[0]); y, ok2 = toInt(raw[1]); w, ok3 = toInt(raw[2]); h, ok4 = toInt(raw[3])
+				x, ok1 = toInt(raw[0])
+				y, ok2 = toInt(raw[1])
+				w, ok3 = toInt(raw[2])
+				h, ok4 = toInt(raw[3])
 				if !ok1 || !ok2 || !ok3 || !ok4 || w <= 0 || h <= 0 {
 					return nil, fmt.Errorf("region must be [x,y,w,h] with positive w/h")
 				}
@@ -176,7 +179,7 @@ func OCRTool(service *desktop.Service, scriptPath string) mcp.Tool {
 					boxes = append(boxes, map[string]interface{}{
 						"index": len(boxes) + 1, "line": li + 1, "word": wi + 1,
 						"text": word.Text,
-						"x": word.X + x, "y": word.Y + y, "w": word.W, "h": word.H,
+						"x":    word.X + x, "y": word.Y + y, "w": word.W, "h": word.H,
 						"screen_x": x + word.X, "screen_y": y + word.Y,
 					})
 				}
@@ -184,7 +187,7 @@ func OCRTool(service *desktop.Service, scriptPath string) mcp.Tool {
 			meta := map[string]interface{}{
 				"ok": true, "language": res.Language, "text": res.Text,
 				"width": res.Width, "height": res.Height,
-				"region": []int{x, y, w, h},
+				"region":     []int{x, y, w, h},
 				"word_count": len(boxes), "words": boxes,
 				"ocr_ms": ocrMs, "backend": "Windows.Media.Ocr via ocr.ps1",
 				"note": "Coordinates are SCREEN coordinates (region offset applied). Windows OCR is offline and language-pack dependent; crop tightly around small text for best results.",

@@ -10,10 +10,11 @@ import (
 )
 
 // 三种指针模式：
-//   teleport —— 绝对坐标瞬移（SetCursorPos），保留现有 Move-Tool 的行为；
-//   trackpad —— 连续相对位移 + 缓动 + 可选抖动，像手指在触控板上平移滑动；
-//   touch    —— Windows 触控注入（POINTER_TOUCH_INFO / InjectTouchInput），
-//               产生 WM_POINTER / WM_TOUCH，浏览器里是 pointerType=touch 的 trusted 事件。
+//
+//	teleport —— 绝对坐标瞬移（SetCursorPos），保留现有 Move-Tool 的行为；
+//	trackpad —— 连续相对位移 + 缓动 + 可选抖动，像手指在触控板上平移滑动；
+//	touch    —— Windows 触控注入（POINTER_TOUCH_INFO / InjectTouchInput），
+//	            产生 WM_POINTER / WM_TOUCH，浏览器里是 pointerType=touch 的 trusted 事件。
 const (
 	PointerModeTeleport = "teleport"
 	PointerModeTrackpad = "trackpad"
@@ -23,8 +24,8 @@ const (
 // PointerParams 是 Pointer-Mode-Tool 解析后的参数集合。
 type PointerParams struct {
 	Mode       string
-	X, Y       int      // teleport 目标；touch 未提供 points 时的单点
-	ToX, ToY   int      // trackpad 绝对目标（可选，优先于 DX/DY）
+	X, Y       int // teleport 目标；touch 未提供 points 时的单点
+	ToX, ToY   int // trackpad 绝对目标（可选，优先于 DX/DY）
 	HasTo      bool
 	DX, DY     int      // trackpad 相对位移
 	Steps      int      // 轨迹步数
@@ -288,7 +289,7 @@ const (
 	ptrFlagUpdate    uint32 = 0x00020000
 	ptrFlagUp        uint32 = 0x00040000
 
-	touchMaskContactArea uint32 = 0x00000001
+	touchMaskContactArea  uint32 = 0x00000001
 	touchFeedbackDefault  uint32 = 0x00000001
 	touchFeedbackIndirect uint32 = 0x00000002
 	touchFeedbackNone     uint32 = 0x00000003

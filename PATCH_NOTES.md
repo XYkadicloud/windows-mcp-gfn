@@ -687,5 +687,6 @@ C# 编译器虽然在目标机存在，但 `csc.exe` 对 `System32\WinMetadata\*
 | `go build` | `dist/windows-mcp-gfn.exe` + `dist/windows-mcp-gfn-svc.exe` 均成功 |
 | `-selfcheck` | `version 0.6.2-gfn` / `tool_count 33` / shell disabled / 未发送任何输入 |
 | JS 语法 | `node --check` 通过 |
-| 目标机部署 | **尚未部署**；`/health` 仍是 `0.6.1-gfn` / 28 tools，自启动保持 Disabled |
+| 目标机部署（2026-11-17 休眠恢复后补做） | 已上传 `windows-mcp-gfn-svc.exe`，结束旧进程后替换；`/health` = `0.6.2-gfn` / 33 tools；`WindowsMCP-GFN` 计划任务重新设为 Disabled；服务在 Console Session#1 手动运行 |
+| 控制端远程复核 | `GET /health` = `0.6.2-gfn` / 33；`tools/list` 33 项且 5 个新工具全部存在；`Status-Tool` 调用返回 text 内容块 |
 

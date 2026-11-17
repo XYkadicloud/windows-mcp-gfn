@@ -12,7 +12,7 @@ import (
 	"github.com/difyz9/windows-mcp-go/internal/tools"
 )
 
-const version = "0.5.0-gfn"
+const version = "0.6.0-gfn"
 
 func main() {
 	transport := flag.String("transport", "stdio",
@@ -61,7 +61,12 @@ func main() {
 		tools.AppTool(service),
 		tools.ScrapeTool(service),
 		tools.WaitTool(service),
+		tools.WaitChangeTool(service),
 		tools.CaptureFramesTool(service),
+		tools.TemplateMatchTool(service),
+		tools.SettingsTool(service),
+		tools.StatusTool(service),
+		tools.SessionModeTool(service),
 	}
 
 	// Tier 2: 输入工具，默认开启（否则无法控制游戏），可用 -no-input 整体关闭。

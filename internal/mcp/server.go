@@ -39,7 +39,7 @@ type ToolHandler func(params map[string]interface{}) (interface{}, error)
 func NewServer() *Server {
 	return &Server{
 		name:    "windows-mcp-go-gfn",
-		version: "0.5.0-gfn",
+		version: "0.6.0-gfn",
 		instructions: "Windows 桌面自动化 MCP 服务（Go 改进版）。输入分三条链路：" +
 			"A 普通浏览器网页 → 直接用 Click/Type/Shortcut；" +
 			"B 网页串流/云游戏(pointer lock) → 先 Stream-Attach-Tool 建立 pointer lock，" +
@@ -54,6 +54,11 @@ func NewServer() *Server {
 			"Screenshot-Tool 支持 region 裁剪、scale 降采样(0.1-1.0)、max_width 宽度上限、format=png|jpeg、quality(JPEG 1-100)、compression(png fast/default/best)；" +
 			"低带宽或高频观察用 format=jpeg + scale=0.5（显著更小更快），需要像素级 UI 定位时用 PNG + scale=1；" +
 			"返回值 meta 含 width/height/bytes/capture_ms/encode_ms，可据此决定是否继续降采样。" +
+			"0.6.0 新增：meta 带 image_to_screen（图片像素→真实屏幕坐标的换算，别再手乘 1.333）、cursor 光标坐标、session 提示、preset(sharp|balanced|fast|token) 和 mark_cursor 十字标记；" +
+			"Session-Mode-Tool(mode=ui|game) 用 Ctrl+L 让浏览器自己释放 pointer lock，避免一次 Esc 连游戏菜单一起关掉（需在真实游戏上目视确认一次）；" +
+			"Wait-Change-Tool 等画面/标题变化；Click-Tool(verify=true) 回报点击后画面是否真的变了；" +
+			"Template-Match-Tool 用模板匹配识别固定图标/按钮并画框标注（无 OCR、无联网依赖）；" +
+			"Settings-Tool + 图形面板共用同一份持久化设置；Status-Tool 一次返回完整状态。" +
 			"State-Tool 的交互元素列表、App-Tool(switch)、Scrape-Tool 改用 Win32 窗口树后端，不依赖 COM/UI Automation，普通桌面自动化正常可用；" +
 			"浏览器网页 DOM 文本仍需用 Screenshot-Tool / Capture-Frames-Tool 观察。" +
 			"中断、切换目标或结束时务必调用 Release-All-Tool 释放按键。",
@@ -280,6 +285,13 @@ func (s *Server) handleHTTPPost(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(responses)
 }
 
+func okLabel(ok bool) string {
+	if ok {
+		return "ok"
+	}
+	return "error"
+}
+
 func writeRPCError(w http.ResponseWriter, id interface{}, code int, msg string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
@@ -385,6 +397,7 @@ func (s *Server) handleListTools(request *MCPRequest) *MCPResponse {
 
 // handleCallTool 处理工具调用请求
 func (s *Server) handleCallTool(request *MCPRequest) *MCPResponse {
+	started := time.Now()
 	params, ok := request.Params.(map[string]interface{})
 	if !ok {
 		return &MCPResponse{
@@ -414,6 +427,9 @@ func (s *Server) handleCallTool(request *MCPRequest) *MCPResponse {
 
 	toolParams, _ := params["arguments"].(map[string]interface{})
 	result, err := tool.Handler(toolParams)
+	// 操作日志：只记工具名、耗时、成败，不记参数（参数里可能有密码/令牌/隐私文字）。
+	log.Printf("tool_call name=%s duration_ms=%d result=%s", toolName,
+		time.Since(started).Milliseconds(), okLabel(err == nil))
 	if err != nil {
 		return &MCPResponse{
 			Jsonrpc: "2.0",

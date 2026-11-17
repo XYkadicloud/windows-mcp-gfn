@@ -10,7 +10,7 @@
 | 项 | 值 |
 |---|---|
 | 服务名 | `windows-mcp-go-gfn` |
-| 版本 | **`0.5.0-gfn`** |
+| 版本 | **`0.6.0-gfn`** |
 | 协议 | MCP **Streamable HTTP**（JSON-RPC 2.0），`protocolVersion: 2025-06-18` |
 | 主端点 | **`http://192.168.1.100:8090/mcp`** |
 | 备用端点 | `http://100.64.0.1:8090`（Tailscale，主端点不通时自动降级） |
@@ -97,10 +97,10 @@ token 也支持 `X-MCP-Token: <TOKEN>` 或 `?token=<TOKEN>`。三处任选其一
 from mcp_client import MCP
 
 m = MCP()                          # 自动读 deploy_token.txt，自动选可达端点
-print(m.health())                  # {'ok': True, 'version': '0.5.0-gfn', 'tools': 22, ...}
+print(m.health())                  # {'ok': True, 'version': '0.6.0-gfn', 'tools': 27, ...}
 print(m.initialize())
 m.notify_initialized()
-print(m.list_tools())              # 22 个工具名
+print(m.list_tools())              # 27 个工具名
 
 text, images = m.call_tool("Screenshot-Tool")     # 返回 (文本, [(mime, bytes), ...])
 m.save_image(images[0], "shot.png")
@@ -118,7 +118,7 @@ m.save_image(images[0], "frames.png")
 from mcp_client import MCP
 m = MCP()
 h = m.health()
-assert h["ok"] and h["version"] == "0.5.0-gfn" and h["tools"] == 22
+assert h["ok"] and h["version"] == "0.6.0-gfn" and h["tools"] == 22
 print("OK", h["transport"], h["protocolVersion"])
 ```
 
@@ -126,7 +126,7 @@ print("OK", h["transport"], h["protocolVersion"])
 
 ---
 
-## 2. 22 个工具地图
+## 2. 27 个工具地图
 
 ### 2.1 只读感知（9 个，永远可用）
 
@@ -365,7 +365,7 @@ W + Mouse-Move-Path moved character/camera (29.86% frame geometry change).
 | `site-packages\winremote` / `winremote*.exe` / `C:\Users\<USER>\.winremote` | **已删除** |
 | `McpManagementService` | 保留（系统服务，STOPPED） |
 | `WindowsMCP-GFN` 任务 | **保留**，运行中 |
-| Go MCP `/health` | `0.5.0-gfn` / 22 工具 / `streamable-http` |
+| Go MCP `/health` | `0.6.0-gfn` / 27 工具 / `streamable-http` |
 | Chrome / GFN 用户数据 | 保留，未动 |
 
 清理后复测 `where python` / `where py` 均找不到，Go MCP 仍健康 —— **服务完全不依赖 Python**。
@@ -398,7 +398,7 @@ New-NetFirewallRule -Name 'WindowsMCP-GFN-8090' -DisplayName 'Windows MCP Go GFN
 ```
 
 5. **检查 Windows Defender 是否自动生成了 Inbound Block 规则**（Block 优先级高于 Allow，会导致连接超时）；若有则删除并补程序级 Allow。这是本机实测踩过的坑。
-6. 从控制端验证：`GET /health` → `ok=true` / `0.5.0-gfn` / `tools=22`。
+6. 从控制端验证：`GET /health` → `ok=true` / `0.6.0-gfn` / `tools=27`。
 7. 若走公网，优先用 Tailscale IP + token，不要直接暴露到公网。
 
 现成脚本：`remote_control.py`（`install` / `redeploy` / `status` / `netdiag` / `fixfw` / `cleanup_scan`）与 `cleanup_target.py --apply` 已封装上述流程，但脚本里的 HOST / USER / KEY 是针对当前目标机写死的，换机器需先改常量。
@@ -423,7 +423,7 @@ New-NetFirewallRule -Name 'WindowsMCP-GFN-8090' -DisplayName 'Windows MCP Go GFN
 |---|---|
 | `/health` 连不上 | 确认服务在 `Console Session# 1`；查 Defender 自动 Block 规则；查 8090 放行；查 token |
 | `tools/list` 少工具 | 服务端是否加了 `-no-input`；用 `-selfcheck` 核对 22 个 |
-| 截图报 `failed to get DIB bits` | 部署的不是 `0.5.0-gfn`，重新 `redeploy` |
+| 截图报 `failed to get DIB bits` | 部署的不是 `0.6.0-gfn`，重新 `redeploy` |
 | 视角不转 / 撞屏边 | 用了绝对定位，改 `trackpad` / `Mouse-Move-Path-Tool` |
 | WASD 不动但打字可以 | 用了 `Type-Tool`，改 `Game-Key-Tool` 扫描码 |
 | 按键松不开 | 立即 `Release-All-Tool` |
@@ -441,7 +441,7 @@ New-NetFirewallRule -Name 'WindowsMCP-GFN-8090' -DisplayName 'Windows MCP Go GFN
 你通过 MCP Streamable HTTP 控制一台 Windows 电脑。
 端点 http://192.168.1.100:8090/mcp，备用 http://100.64.0.1:8090，
 Bearer token 在 <WORKDIR>\deploy_token.txt，
-协议版本 2025-06-18，服务版本 0.5.0-gfn，共 22 个工具。
+协议版本 2025-06-18，服务版本 0.6.0-gfn，共 27 个工具。
 
 规则：
 1. 任何控制任务先调 Chain-Capability-Tool 判断 A/B/C 链路；C 类停止重试并说明纯软件无解。
@@ -477,7 +477,7 @@ Bearer token 在 <WORKDIR>\deploy_token.txt，
 
 ---
 
-## 13. 性能与 token 预算（`0.5.0-gfn`）
+## 13. 性能与 token 预算（`0.6.0-gfn`）
 
 ### 13.1 怎么调截图分辨率
 

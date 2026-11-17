@@ -117,16 +117,18 @@ func PointerModeTool(service *desktop.Service) mcp.Tool {
 			},
 		},
 		Handler: func(params map[string]interface{}) (interface{}, error) {
+			// 未显式给出的参数取自 Settings-Tool，图形面板调完立即生效。
+			cfg := service.GetSettings().Pointer
 			p := desktop.PointerParams{
-				Mode:       strings.ToLower(strArg(params, "mode", "teleport")),
+				Mode:       strings.ToLower(strArg(params, "mode", cfg.Mode)),
 				X:          intArgD(params, "x", 0),
 				Y:          intArgD(params, "y", 0),
 				DX:         intArgD(params, "dx", 0),
 				DY:         intArgD(params, "dy", 0),
-				Steps:      intArgD(params, "steps", 0),
-				DurationMs: intArgD(params, "duration_ms", 0),
-				Jitter:     intArgD(params, "jitter", 0),
-				Easing:     strArg(params, "easing", ""),
+				Steps:      intArgD(params, "steps", cfg.Steps),
+				DurationMs: intArgD(params, "duration_ms", cfg.DurationMs),
+				Jitter:     intArgD(params, "jitter", cfg.JitterPx),
+				Easing:     strArg(params, "easing", cfg.Easing),
 				Action:     strArg(params, "action", ""),
 				HoldMs:     intArgD(params, "hold_ms", 0),
 				Contact:    intArgD(params, "contact", 0),

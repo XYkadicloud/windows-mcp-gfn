@@ -26,6 +26,7 @@
 | `0.4.3-gfn` | **重写 UI Automation 层为 Win32 窗口树后端**；`State-Tool` / `App-Tool(switch)` / `Scrape-Tool` 恢复可用；普通桌面控制回归 `22/22` + `8/8` |
 | `0.4.4-gfn` | 收尾优化：移除 `go-ole` 依赖、过滤壳窗口、补齐 `use_dom` / `Scrape-Tool` 诚实文案；只读回归 `13/13` |
 | `0.5.0-gfn` | **性能与 token 优化**：截图新增 `scale` / `max_width` / `format` / `quality` / `compression`；像素转换改 32 位字批量交换；多帧拼图支持 JPEG；输入工具延迟参数化；`StreamAttach` 前置等待 80→30ms |
+| `0.6.0-gfn` | **可观测性 / 可视化面板**：截图坐标映射与光标标记、UI/游戏模式切换、等待变化、点击校验、模板匹配标注、设置持久化、Material 风格单文件控制台；22 → 27 工具 |
 
 ---
 
@@ -551,3 +552,50 @@ OpenAI `detail=low` 固定 **85 tokens**，与尺寸无关。
 - JPEG 有损，压缩伪影影响小字号文字识别；UI 自动化优先 PNG。
 - token 估算基于公开公式，不同模型 / 版本的图像预处理（缩放、切块、采样）会带来偏差，实际以模型账单为准。
 - 延迟实测依赖网络与目标机负载，本表为 LAN 千兆条件；Tailscale 中继或 WiFi 更慢，但**相对收益比例**不变。
+
+## 14. `0.6.0-gfn`：按《MCP 改进方案》落地的候选改进
+
+### 14.1 已实现且已验证
+
+| 文档项 | 实现 | 验证 |
+|---|---|---|
+| P0-2 坐标换算 | 截图 meta 新增 `image_to_screen`：`screen = offset + image/scale`，并附公式说明 | 本机 + 目标机实测 `region [0,0,320,240]` / `preset=token`，meta 完整返回 |
+| P0-1 光标不同步 | meta 带 Windows 光标坐标、`session`（含 `last_attach_click`）、可选 `mark_cursor` 十字 | 目标机 `Status-Tool` / `Screenshot-Tool` 实测可用 |
+| P0-3 小字糊 / 参数难猜 | `preset=sharp|balanced|fast|token`；小区域低方差给 `warnings` | 单元测试 + 端到端调用 |
+| P1-6 等画面变化 | `Wait-Change-Tool`：16×16 灰度指纹 / 标题变化 / `title_contains` | 目标机实测 timeout 返回、轮询次数与耗时正确 |
+| P1-7 点击结果 | `Click-Tool(verify=true)`：点击区前后指纹 + 前台标题对比 | 代码路径已编译；实际点击未在本轮发出（避免动用户鼠标） |
+| P1-8 参数报错 | Click/Type 缺参给可复制示例，`Type-Tool.loc` 可省略 | 静态检查 + 编译 |
+| P1-11 首次慢 | 图形面板健康检查重试 3 次，退避 350/700ms | 前端逻辑 |
+| P1-16 拼图分辨率 | 0.5.0 已有 `Capture-Frames-Tool` 的缩略图宽 / JPEG | 沿用 |
+| P2 操作日志 | 服务端每次调用记工具名 / 耗时 / 成败到 `-log-file`，**不记参数** | 本机测试日志 |
+
+### 14.2 已实现但需在真实 GFN 上目视确认
+
+- `Session-Mode-Tool(mode=ui)`：先 `Ctrl+L` 让浏览器地址栏拿焦点（文档失焦会释放 pointer lock），再 `Esc` 只作用于地址栏，而不是把 Esc 发给网页内容。浏览器不向 Win32 暴露真实 pointer lock 状态，因此返回里明确标注 `verified_on_real_gfn=false` 与 hint 性质。**不要把它当成已实测结论。**
+- `safety.hide_cursor_on_stream`：默认关闭。`ShowCursor` 是进程级引用计数，进程异常退出可能留下隐藏光标。
+
+### 14.3 新增工具（22 → 27）
+
+`Wait-Change-Tool`、`Template-Match-Tool`、`Settings-Tool`、`Status-Tool`、`Session-Mode-Tool`。
+
+### 14.4 模板匹配（特殊图形识别的替代方案）
+
+`Template-Match-Tool` 用归一化互相关（NCC）：先把模板缩到 ≤96px 做粗扫，再把候选点映射回原分辨率精修 ±3px，非极大值抑制后返回真实屏幕矩形与置信度，`annotate=true` 画红框。纯 Go、无外部库、无网络。内存合成图单元测试通过（模板 32×28，命中误差 ≤2px）。
+
+### 14.5 完整 OCR：未交付，原因与正确路径
+
+本机 `Windows.Media.Ocr.OcrEngine.AvailableRecognizerLanguages` 返回 `zh-Hans-CN / en-US / en-GB`，说明引擎存在；但当前执行环境禁止加载 .NET/WinRT 互操作程序集（`Add-Type` 与 `Reflection.Assembly.LoadFrom` 均被安全策略拦截），本机也没有 Tesseract / C# 编译器，因此**无法端到端验证一次真实 OCR 调用**。按「不把未验证代码当成品」的原则，本版不附带 OCR 实现。
+
+可行方案（需你选择）：
+1. 在目标机部署一个 C#/WinRT 小助手（调用 `OcrEngine.RecognizeAsync`），由 MCP 以子进程调用并接收词框 JSON；在目标机上实测语言包与延迟后交付。
+2. 接入你指定的在线 OCR API（需密钥与出网许可），延迟与隐私成本更高。
+3. 若只需「读固定数字/按钮文字」，优先用 `Template-Match-Tool` 或 `region` 放大截图，成本最低。
+
+### 14.6 图形控制台
+
+单文件 `tools/console.html`（工作区副本 `windows_mcp_console.html`），Material 3 浅色风格，无需构建。通过 MCP Streamable HTTP 调用同一套工具；token 只存浏览器 localStorage，可选择读取 `deploy_token.txt`。包含连接/重试、状态卡片、截图预设与坐标换算、会话模式切换、等待变化、模板匹配标注、全部设置读写与恢复默认。
+
+### 14.7 自启动状态
+
+目标机 `WindowsMCP-GFN` 计划任务已设为 **Disabled**（`schtasks /query ... /v /fo CSV` 中状态字段为 `Disabled`），服务当前仍以手动方式运行，`/health` 为 `0.6.0-gfn` / 27 工具。重启后不再自动启动；需要时运行 `schtasks /run /tn WindowsMCP-GFN`（Run 前需临时 `/enable`，Run 后再 `/disable`）。
+

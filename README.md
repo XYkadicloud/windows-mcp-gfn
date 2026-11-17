@@ -3,14 +3,14 @@
 **A Go MCP server that controls a Windows desktop, with a verified input path
 for browser-based cloud game streaming (GeForce NOW web).**
 
-Version `0.5.0-gfn` - MCP Streamable HTTP - 22 tools - single executable, no
+Version `0.6.0-gfn` - MCP Streamable HTTP - 27 tools - single executable, no
 runtime dependencies. Based on the existing open-source Go project
 `ilibx/windows-mcp-go` (a fork of `itsharex/windows-mcp-go`), not a from-scratch
 rewrite.
 
 | Item | Value |
 |---|---|
-| Version | `0.5.0-gfn` |
+| Version | `0.6.0-gfn` |
 | Protocol | MCP Streamable HTTP, `protocolVersion: 2025-06-18` |
 | Endpoint | `POST /mcp`, `GET /health` |
 | Tools | 22 (9 read-only perception + 13 input; shell tool disabled by default) |
@@ -69,6 +69,15 @@ For Claude Desktop / other MCP clients that only support `stdio`, see
 [GFN_GUIDE.md](GFN_GUIDE.md#1-安装与接入).
 
 ---
+
+## What is new in 0.6.0
+
+- `Screenshot-Tool` meta now carries `image_to_screen` (explicit image-pixel -> screen-coordinate mapping), the Windows cursor position, a session hint and low-information crop warnings. `preset=sharp|balanced|fast|token` removes parameter guesswork; `mark_cursor=true` draws a crosshair on the Windows cursor.
+- `Session-Mode-Tool(mode=ui|game)` releases held keys and focuses the browser omnibox with Ctrl+L before Esc, so exiting pointer lock does not also close an in-game menu. The browser's real lock flag is not exposed to Win32, so results are labelled as hints.
+- `Wait-Change-Tool` waits for a pixel-region or window-title change; `Click-Tool(verify=true)` reports whether the clicked area actually changed.
+- `Template-Match-Tool` performs local normalized-cross-correlation template matching and returns marked-up images - a dependency-free substitute for fixed-icon / button recognition (no OCR, no network).
+- `Settings-Tool` (get/set/reset, JSON persisted next to the executable) plus a single-file Material-style web console at `tools/console.html` for visual control.
+- Friendly argument errors: `Type-Tool.loc` is now optional (defaults to the current cursor), Click/Type missing-argument messages include copyable examples.
 
 ## Repository layout
 

@@ -17,14 +17,28 @@ type Service struct {
 	// 用 KEYEVENTF_SCANCODE 按下的键必须用同样的 flag 释放，否则目标程序里
 	// 按键会一直保持按下状态。key 格式 "v:<vk>" 或 "s:<scan>"，value 是按下时的 flags。
 	held map[string]uint32
+
+	// 运行时设置与会话状态（图形面板通过 Settings-Tool 读写）。
+	settingsMu      sync.RWMutex
+	settings        *Settings
+	settingsPath    string
+	sessionMu       sync.Mutex
+	sessionMode     string
+	lastAttachClick [2]int
+	attachHwnd      uintptr
+	cursorHidden    bool
+	cursorHideSteps int
 }
 
 // NewService 创建桌面服务实例
 func NewService() *Service {
-	return &Service{
-		user32: windows.NewLazySystemDLL("user32.dll"),
-		held:   make(map[string]uint32),
+	s := &Service{
+		user32:      windows.NewLazySystemDLL("user32.dll"),
+		held:        make(map[string]uint32),
+		sessionMode: "desktop",
 	}
+	s.initSettings()
+	return s
 }
 
 // GetUser32DLL 获取 user32.dll 句柄

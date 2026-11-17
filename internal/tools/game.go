@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/png"
 	"strings"
 	"time"
@@ -462,14 +464,46 @@ func pngBase64(img image.Image) (string, error) {
 	return base64.StdEncoding.EncodeToString(buf.Bytes()), nil
 }
 
+// drawCrosshair 在截图上画一个白底黑芯的十字，标出 Windows 系统光标的位置。
+// 云串流的游戏内光标不在这个位置（它在远端视频帧里），因此 meta 里会同时
+// 给出 last_attach_click 作为游戏光标的提示点，两者不能混用。
+func drawCrosshair(img image.Image, mx, my int) image.Image {
+	rgba, ok := img.(*image.RGBA)
+	if !ok {
+		rgba = image.NewRGBA(img.Bounds())
+		draw.Draw(rgba, rgba.Bounds(), img, img.Bounds().Min, draw.Src)
+	}
+	b := rgba.Bounds()
+	if mx < b.Min.X || mx >= b.Max.X || my < b.Min.Y || my >= b.Max.Y {
+		return rgba
+	}
+	white := color.RGBA{255, 255, 255, 255}
+	black := color.RGBA{20, 20, 20, 255}
+	for _, c := range []color.RGBA{white, black} {
+		r := 8
+		if c == black {
+			r = 5
+		}
+		solid := image.NewUniform(c)
+		draw.Draw(rgba, image.Rect(mx-r, my, mx+r+1, my+1), solid, image.Point{}, draw.Src)
+		draw.Draw(rgba, image.Rect(mx, my-r, mx+1, my+r+1), solid, image.Point{}, draw.Src)
+	}
+	rgba.Set(mx, my, color.RGBA{255, 60, 60, 255})
+	return rgba
+}
+
 func ScreenshotTool(service *desktop.Service) mcp.Tool {
 	return mcp.Tool{
 		Name: "Screenshot-Tool",
 		Description: "Capture the screen and return a REAL MCP image content block plus JSON meta. " +
 			"Supports region cropping, downscaling (scale / max_width), and PNG or JPEG encoding. " +
-			"Default is full-screen lossless PNG. For low-bandwidth or high-frequency observation use " +
-			"format=jpeg with scale=0.5 (typically 10-20x smaller, 3-5x faster). " +
-			"For pixel-exact UI targeting keep PNG at scale=1.",
+			"preset gives named choices: sharp (png scale=1, pixel-exact UI), balanced (jpeg q80 scale=1, small text), " +
+			"fast (jpeg q65 scale=0.75), token (jpeg q55 scale=0.5). Omitted parameters fall back to Settings-Tool defaults. " +
+			"CRITICAL: when scale<1, map image pixel (ix,iy) to SCREEN coordinate with " +
+			"screen_x = region_x + ix/scale, screen_y = region_y + iy/scale (region_x/y=0 for full screen). " +
+			"The returned meta contains image_to_screen with these numbers, plus the Windows cursor position and " +
+			"last_attach_click (best hint for the in-game cursor under cloud streams). " +
+			"mark_cursor=true draws a crosshair at the WINDOWS cursor only. The remote game cursor lives inside the video frames and cannot be read via Win32.",
 		InputSchema: map[string]interface{}{
 			"type": "object",
 			"properties": map[string]interface{}{
@@ -506,9 +540,19 @@ func ScreenshotTool(service *desktop.Service) mcp.Tool {
 					"description": "PNG compression level (default fast: ~3x quicker, ~15% larger). Ignored for jpeg.",
 					"default":     "fast",
 				},
+				"preset": map[string]interface{}{
+					"type":        "string",
+					"enum":        []string{"sharp", "balanced", "fast", "token"},
+					"description": "Named quality/latency preset. Explicit format/quality/scale/compression override the preset.",
+				},
+				"mark_cursor": map[string]interface{}{
+					"type":        "boolean",
+					"description": "Draw a crosshair at the WINDOWS cursor (default from Settings-Tool). Not the in-game cursor.",
+				},
 			},
 		},
 		Handler: func(params map[string]interface{}) (interface{}, error) {
+			cfg := service.GetSettings().Screenshot
 			x, y, w, h := 0, 0, 0, 0
 			region := ""
 			if raw, ok := params["region"].([]interface{}); ok && len(raw) == 4 {
@@ -529,8 +573,23 @@ func ScreenshotTool(service *desktop.Service) mcp.Tool {
 				w, h = sw, sh
 			}
 
-			scale := 1.0
-			if v, ok := toFloat(params["scale"]); ok && v > 0 && v < 1 {
+			// 优先级：显式参数 > preset > Settings-Tool 默认值。
+			format, quality, scale, compression := cfg.Format, cfg.Quality, cfg.Scale, cfg.Compression
+			preset := strings.ToLower(strArg(params, "preset", ""))
+			switch preset {
+			case "sharp": // 像素级精确，适合读小字 / 点 UI
+				format, quality, scale, compression = "png", 80, 1.0, "fast"
+			case "balanced":
+				format, quality, scale, compression = "jpeg", 80, 1.0, "fast"
+			case "fast":
+				format, quality, scale, compression = "jpeg", 65, 0.75, "fast"
+			case "token":
+				format, quality, scale, compression = "jpeg", 55, 0.5, "fast"
+			case "":
+			default:
+				return nil, fmt.Errorf("preset must be sharp | balanced | fast | token (got %q)", preset)
+			}
+			if v, ok := toFloat(params["scale"]); ok && v > 0 && v <= 1 {
 				scale = v
 			}
 			if mw, ok := toInt(params["max_width"]); ok && mw > 0 {
@@ -541,6 +600,24 @@ func ScreenshotTool(service *desktop.Service) mcp.Tool {
 			if scale < 0.1 {
 				scale = 0.1
 			}
+			if v := strings.ToLower(strArg(params, "format", "")); v != "" {
+				format = v
+			}
+			if format != "png" && format != "jpeg" {
+				return nil, fmt.Errorf("format must be png or jpeg (got %q)", format)
+			}
+			if q, ok := toInt(params["quality"]); ok && q > 0 {
+				quality = q
+			}
+			if quality < 1 {
+				quality = 1
+			}
+			if quality > 100 {
+				quality = 100
+			}
+			if v := strings.ToLower(strArg(params, "compression", "")); v != "" {
+				compression = v
+			}
 
 			tCapture := time.Now()
 			img, err := service.CaptureRegionScaled(x, y, w, h, scale)
@@ -549,13 +626,17 @@ func ScreenshotTool(service *desktop.Service) mcp.Tool {
 			}
 			captureMs := time.Since(tCapture).Milliseconds()
 
-			format := strings.ToLower(strArg(params, "format", "png"))
-			quality := 75
-			if q, ok := toInt(params["quality"]); ok && q > 0 {
-				quality = q
+			cx, cy, cerr := service.GetCursorPosition()
+			markCursor := cfg.MarkCursor
+			if v, ok := params["mark_cursor"].(bool); ok {
+				markCursor = v
 			}
+			if markCursor && cerr == nil {
+				img = drawCrosshair(img, int(float64(cx-x)*scale), int(float64(cy-y)*scale))
+			}
+
 			level := png.BestSpeed
-			switch strings.ToLower(strArg(params, "compression", "fast")) {
+			switch compression {
 			case "default":
 				level = png.DefaultCompression
 			case "best":
@@ -570,6 +651,14 @@ func ScreenshotTool(service *desktop.Service) mcp.Tool {
 			encodeMs := time.Since(tEncode).Milliseconds()
 
 			bounds := img.Bounds()
+			warnings := []string{}
+			if w*h < cfg.MinRegionPixels {
+				warnings = append(warnings, fmt.Sprintf("region is only %dx%d=%d px (min %d); it may be too small to be useful", w, h, w*h, cfg.MinRegionPixels))
+			}
+			if variance := imageVariance(img); variance < 3.0 {
+				warnings = append(warnings, fmt.Sprintf("luminance variance %.2f is very low: the crop may be blank / uniform", variance))
+			}
+
 			meta, _ := json.Marshal(map[string]interface{}{
 				"ok":           true,
 				"mime":         enc.Mime,
@@ -578,12 +667,26 @@ func ScreenshotTool(service *desktop.Service) mcp.Tool {
 				"width":        bounds.Dx(),
 				"height":       bounds.Dy(),
 				"scale":        scale,
+				"preset":       preset,
 				"format":       format,
 				"quality":      quality,
 				"bytes":        enc.Bytes,
 				"base64_chars": len(enc.B64),
 				"capture_ms":   captureMs,
 				"encode_ms":    encodeMs,
+				// 坐标换算：图片像素 → 真实屏幕坐标。region 为空时 offset 为 0。
+				"image_to_screen": map[string]interface{}{
+					"offset_x": x, "offset_y": y, "scale": scale,
+					"formula": "screen_x = offset_x + image_x / scale; screen_y = offset_y + image_y / scale",
+					"note":    "Use this instead of multiplying by 1.333 by hand.",
+				},
+				"cursor": map[string]interface{}{
+					"x": cx, "y": cy, "available": cerr == nil,
+					"note": "WINDOWS system cursor in screen coordinates. In a cloud stream the in-game cursor is a different, remote cursor inside the video frames.",
+				},
+				"mark_cursor": markCursor,
+				"session":     service.SessionStatus(),
+				"warnings":    warnings,
 			})
 			return []mcp.Content{
 				mcp.ImageContent(enc.B64, enc.Mime),

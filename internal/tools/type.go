@@ -46,25 +46,33 @@ func TypeTool(service *desktop.Service) mcp.Tool {
 					"default":     10,
 				},
 			},
-			"required": []string{"loc", "text"},
+			"required": []string{"text"},
 		},
 		Handler: func(params map[string]interface{}) (interface{}, error) {
-			// 解析坐标
-			locRaw, ok := params["loc"].([]interface{})
-			if !ok || len(locRaw) != 2 {
-				return nil, fmt.Errorf("loc must be an array of 2 integers [x, y]")
+			// loc 可选：省略时直接用当前光标位置，省掉一次前置点击。
+			x, y, haveLoc := -1, -1, false
+			if locRaw, ok := params["loc"].([]interface{}); ok && len(locRaw) == 2 {
+				vx, ok1 := toInt(locRaw[0])
+				vy, ok2 := toInt(locRaw[1])
+				if !ok1 || !ok2 {
+					return nil, fmt.Errorf("loc coordinates must be integers, e.g. {\"loc\":[500,300]}")
+				}
+				x, y, haveLoc = vx, vy, true
+			} else if locRaw != nil {
+				return nil, fmt.Errorf("loc must be [x,y] or omitted (omitted = type at the current cursor)")
 			}
-
-			x, ok1 := toInt(locRaw[0])
-			y, ok2 := toInt(locRaw[1])
-			if !ok1 || !ok2 {
-				return nil, fmt.Errorf("loc coordinates must be integers")
+			if !haveLoc {
+				var err error
+				x, y, err = service.GetCursorPosition()
+				if err != nil {
+					return nil, fmt.Errorf("cannot read current cursor: %v (pass loc explicitly)", err)
+				}
 			}
 
 			// 解析文本
 			text, ok := params["text"].(string)
-			if !ok {
-				return nil, fmt.Errorf("text must be a string")
+			if !ok || text == "" {
+				return nil, fmt.Errorf("text is required: pass {\"text\":\"hello\"}; loc is optional and defaults to the current cursor")
 			}
 
 			// 解析选项
@@ -78,13 +86,18 @@ func TypeTool(service *desktop.Service) mcp.Tool {
 				pressEnter = p
 			}
 
-			// 先点击位置以获得焦点
-			if err := service.Click(x, y, "left", 1); err != nil {
-				return nil, fmt.Errorf("failed to click before typing: %v", err)
+			// 显式给 loc 时先点击取焦点；省略 loc 时假定目标已经聚焦。
+			if haveLoc {
+				if err := service.Click(x, y, "left", 1); err != nil {
+					return nil, fmt.Errorf("failed to click before typing: %v", err)
+				}
 			}
 
-			// 输入文本
-			charDelay := intArgD(params, "char_delay_ms", 10)
+			// 输入文本（默认延迟来自 Settings-Tool）
+			charDelay := service.GetSettings().Input.CharDelayMs
+			if v, ok := toInt(params["char_delay_ms"]); ok {
+				charDelay = v
+			}
 			if err := service.TypeText(text, clear, charDelay); err != nil {
 				return nil, fmt.Errorf("failed to type text: %v", err)
 			}
@@ -146,8 +159,11 @@ func DragTool(service *desktop.Service) mcp.Tool {
 				return nil, fmt.Errorf("failed to get cursor position: %v", err)
 			}
 
-			// 执行拖拽
-			delay := intArgD(params, "delay_ms", 100)
+			// 执行拖拽（默认步延迟来自 Settings-Tool）
+			delay := service.GetSettings().Input.DragDelayMs
+			if v, ok := toInt(params["delay_ms"]); ok {
+				delay = v
+			}
 			if err := service.DragMouse(fromX, fromY, toX, toY, delay); err != nil {
 				return nil, fmt.Errorf("failed to drag: %v", err)
 			}
@@ -185,7 +201,10 @@ func ShortcutTool(service *desktop.Service) mcp.Tool {
 				return nil, fmt.Errorf("shortcut must be a string")
 			}
 
-			hold := intArgD(params, "hold_ms", 50)
+			hold := service.GetSettings().Input.ShortcutHoldMs
+			if v, ok := toInt(params["hold_ms"]); ok {
+				hold = v
+			}
 			if err := service.ExecuteShortcut(shortcut, hold); err != nil {
 				return nil, fmt.Errorf("failed to execute shortcut: %v", err)
 			}

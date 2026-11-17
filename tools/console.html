@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows MCP · 控制台</title>
+<style>
+:root{
+  --primary:#1a73e8; --primary-dark:#185abc; --primary-soft:#e8f0fe;
+  --bg:#f8fafd; --surface:#ffffff; --surface-2:#f1f3f4;
+  --text:#202124; --muted:#5f6368; --outline:#dadce0; --line:#e8eaed;
+  --success:#188038; --success-soft:#e6f4ea; --warn:#b06000; --warn-soft:#fef7e0;
+  --danger:#c5221f; --danger-soft:#fce8e6;
+  --shadow:0 1px 2px rgba(60,64,67,.10),0 2px 8px rgba(60,64,67,.07);
+  --shadow-hi:0 2px 6px rgba(60,64,67,.14),0 8px 24px rgba(60,64,67,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.55 "Google Sans","Roboto","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.topbar{position:sticky;top:0;z-index:20;height:64px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 28px}
+.brand{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600;letter-spacing:.1px}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#4285f4,#1a73e8);display:grid;place-items:center;color:#fff;box-shadow:0 2px 6px rgba(26,115,232,.3)}
+.logo svg{width:20px;height:20px}
+.top-sub{color:var(--muted);font-size:12px;font-weight:400}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:16px;background:var(--surface-2);color:var(--muted);font-size:12.5px;font-weight:500;white-space:nowrap}
+.chip.ok{background:var(--success-soft);color:var(--success)}
+.chip.bad{background:var(--danger-soft);color:var(--danger)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.layout{display:flex;min-height:calc(100vh - 64px)}
+.rail{width:216px;flex:0 0 216px;padding:18px 12px;background:var(--surface);border-right:1px solid var(--line);position:sticky;top:64px;height:calc(100vh - 64px)}
+.rail button{display:flex;align-items:center;gap:13px;width:100%;height:44px;padding:0 16px;border:0;border-radius:22px;background:transparent;color:var(--muted);font-weight:500;text-align:left;margin-bottom:3px;transition:.16s}
+.rail button:hover{background:var(--surface-2)}
+.rail button.active{background:var(--primary-soft);color:var(--primary-dark);font-weight:600}
+.rail svg{width:19px;height:19px;flex:0 0 19px}
+main{flex:1;max-width:1180px;padding:28px 32px 80px;margin:0 auto;width:100%}
+section{display:none;animation:fade .22s ease}
+section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+h1{font-size:26px;margin:0 0 4px;font-weight:600;letter-spacing:-.3px}
+h2{font-size:16px;margin:0 0 14px;font-weight:600}
+.lead{color:var(--muted);margin:0 0 24px;font-size:13.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 24px;box-shadow:var(--shadow);margin-bottom:18px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}.rail{width:64px;flex-basis:64px}.rail button span{display:none}}
+label.field{display:block;margin-bottom:13px}
+label.field>span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 6px 2px}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;height:42px;padding:0 13px;border:1px solid var(--outline);border-radius:11px;background:#fff;color:var(--text);outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,115,232,.13)}
+input[type=file]{width:100%;font-size:12px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--primary)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border:0;border-radius:20px;font-weight:600;font-size:13.5px;transition:.15s;white-space:nowrap}
+.btn svg{width:17px;height:17px}
+.btn:active{transform:scale(.97)}
+.btn-filled{background:var(--primary);color:#fff;box-shadow:0 2px 5px rgba(26,115,232,.28)}
+.btn-filled:hover{background:var(--primary-dark)}
+.btn-tonal{background:var(--primary-soft);color:var(--primary-dark)}
+.btn-tonal:hover{background:#d7e3fc}
+.btn-outline{background:#fff;color:var(--primary);border:1px solid var(--outline)}
+.btn-outline:hover{background:var(--surface-2)}
+.btn-danger{background:var(--danger-soft);color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:20px;padding:4px;gap:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);height:32px;padding:0 15px;border-radius:16px;font-size:13px;font-weight:600}
+.seg button.on{background:#fff;color:var(--primary-dark);box-shadow:0 1px 3px rgba(60,64,67,.16)}
+.switchline{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.switchline:last-child{border-bottom:0}
+.switchline b{display:block;font-weight:600;font-size:13.5px}
+.switchline small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sw{position:relative;width:44px;height:25px;flex:0 0 44px}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:#bdc1c6;border-radius:14px;transition:.2s}
+.sw i:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.2s}
+.sw input:checked+i{background:var(--primary)}
+.sw input:checked+i:before{transform:translateX(19px)}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:15px 17px;box-shadow:var(--shadow)}
+.stat .k{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.stat .v{font-size:17px;font-weight:600;margin-top:4px;word-break:break-word}
+.stat .s{font-size:11.5px;color:var(--muted);margin-top:3px}
+pre{margin:0;background:#f8f9fa;border:1px solid var(--line);border-radius:13px;padding:13px 15px;max-height:270px;overflow:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#37474f;white-space:pre-wrap;word-break:break-word}
+.preview{width:100%;border-radius:14px;border:1px solid var(--line);background:#f1f3f4;display:block;max-height:520px;object-fit:contain}
+.note{border-left:3px solid var(--primary);background:var(--primary-soft);border-radius:0 10px 10px 0;padding:11px 14px;color:#174ea6;font-size:12.5px;margin:12px 0}
+.note.warn{border-color:#f9ab00;background:var(--warn-soft);color:#804d00}
+.log{font:11.5px/1.7 ui-monospace,Consolas,monospace;color:var(--muted);max-height:170px;overflow:auto}
+.log b{color:var(--success)}.log b.err{color:var(--danger)}
+#snack{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#323639;color:#fff;border-radius:12px;padding:11px 20px;font-size:13px;box-shadow:var(--shadow-hi);opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:80vw}
+#snack.show{opacity:1;transform:translate(-50%,0)}
+.hint{font-size:12px;color:var(--muted);margin-top:7px}
+.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M6 7h.01M9 7h.01"/></svg></div>
+    <div>Windows MCP 控制台<div class="top-sub">桌面控制 · 云游戏串流 · 可视化设置</div></div>
+  </div>
+  <div class="spacer"></div>
+  <span id="chipService" class="chip"><i class="dot"></i>未连接</span>
+  <button class="btn btn-filled" onclick="connect(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 0 0-14-5M4 5v5h5M4 13a8 8 0 0 0 14 5M20 19v-5h-5"/></svg>连接 / 刷新</button>
+</header>
+<div class="layout">
+<nav class="rail">
+  <button class="active" data-view="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>概览</span></button>
+  <button data-view="capture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></svg><span>截图与坐标</span></button>
+  <button data-view="modes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg><span>指针与模式</span></button>
+  <button data-view="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-3 3-3-3 3-3z"/></svg><span>工具与识别</span></button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H3v-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3h4v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21v4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>设置</span></button>
+  <button data-view="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>说明</span></button>
+</nav>
+<main>
+<!-- ============ 概览 ============ -->
+<section id="overview" class="active">
+  <h1>概览</h1>
+  <p class="lead">连接到运行中的 windows-mcp-go-gfn 服务。首次连接会自动重试，避免隧道首次请求超时被误判为服务不可用。</p>
+  <div class="card">
+    <h2>连接</h2>
+    <div class="grid g3">
+      <label class="field"><span>主机</span><input id="host" type="text" value="192.168.0.10"></label>
+      <label class="field"><span>端口</span><input id="port" type="number" value="8090"></label>
+      <label class="field"><span>Bearer token</span><input id="token" type="password" placeholder="粘贴 token 或选择文件"></label>
+    </div>
+    <div class="row">
+      <button class="btn btn-filled" onclick="connect(true)">连接</button>
+      <label class="btn btn-outline" style="position:relative;overflow:hidden">读取 deploy_token.txt<input type="file" id="tokenFile" style="position:absolute;inset:0;opacity:0;cursor:pointer" onchange="readTokenFile(this)"></label>
+      <span class="small" id="connInfo">token 只保存在本浏览器 localStorage，不会写入页面文件。</span>
+    </div>
+  </div>
+  <div class="grid g4" id="statGrid">
+    <div class="stat"><div class="k">服务版本</div><div class="v" id="stVer">—</div><div class="s" id="stTools">—</div></div>
+    <div class="stat"><div class="k">会话模式</div><div class="v" id="stMode">—</div><div class="s" id="stLock">—</div></div>
+    <div class="stat"><div class="k">系统光标</div><div class="v" id="stCursor">—</div><div class="s">屏幕绝对坐标</div></div>
+    <div class="stat"><div class="k">前台窗口</div><div class="v" id="stWindow" style="font-size:14px">—</div><div class="s" id="stHeld">—</div></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h2>快捷操作</h2>
+    <div class="row">
+      <button class="btn btn-tonal" onclick="go('capture')">截一张图</button>
+      <button class="btn btn-tonal" onclick="setMode('ui')">切到 UI 模式</button>
+      <button class="btn btn-tonal" onclick="setMode('game')">切到游戏模式</button>
+      <button class="btn btn-outline" onclick="callSafe('Release-All-Tool',{})">释放所有按键</button>
+      <button class="btn btn-outline" onclick="refreshStatus()">刷新状态</button>
+    </div>
+    <div class="note warn">「游戏模式」下的系统光标隐藏默认关闭。ShowCursor 是引用计数，进程异常退出可能留下隐藏光标，因此只建议在你明确需要时开启。</div>
+  </div>
+  <div class="card">
+    <h2>调用日志</h2>
+    <div class="log" id="log">尚未连接。</div>
+  </div>
+</section>
+<!-- ============ 截图 ============ -->
+<section id="capture">
+  <h1>截图与坐标</h1>
+  <p class="lead">预设解决参数选择困难；返回的 meta 里直接给出「图片像素 → 屏幕坐标」换算，不需要再手动乘 1.333。</p>
+  <div class="card">
+    <h2>截图预设</h2>
+    <div class="seg" id="presetSeg">
+      <button class="on" data-preset="sharp">清晰 sharp</button>
+      <button data-preset="balanced">均衡 balanced</button>
+      <button data-preset="fast">快速 fast</button>
+      <button data-preset="token">省 token</button>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <label class="field"><span>裁剪区域（可选，x,y,w,h）</span><input id="capRegion" type="text" placeholder="留空 = 全屏"></label>
+      <label class="field"><span>最大宽度（可选）</span><input id="capMaxWidth" type="number" placeholder="例如 1024"></label>
+      <label class="switchline" style="padding-top:26px"><div><b>画光标十字</b><small>仅标 Windows 系统光标</small></div><label class="sw"><input type="checkbox" id="capMark"><i></i></label></label>
+    </div>
+    <button class="btn btn-filled" onclick="takeScreenshot()">截取</button>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>画面</h2><img id="shotImg" class="preview" alt="截图预览" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+    <div>
+      <div class="card"><h2>元数据</h2><pre id="shotMeta">尚未截图。</pre></div>
+      <div class="card">
+        <h2>坐标换算</h2>
+        <div class="grid g2">
+          <label class="field"><span>图片 X</span><input id="imgX" type="number" value="0" oninput="convertCoord()"></label>
+          <label class="field"><span>图片 Y</span><input id="imgY" type="number" value="0" oninput="convertCoord()"></label>
+        </div>
+        <div class="stat"><div class="k">对应屏幕坐标</div><div class="v" id="screenCoord">—</div><div class="s">可直接填进 Click-Tool 的 loc</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ 指针与模式 ============ -->
+<section id="modes">
+  <h1>指针与会话模式</h1>
+  <p class="lead">UI 模式先把焦点交给浏览器地址栏再退锁定，避免一次 Esc 把游戏内菜单一起关掉。浏览器不向 Win32 暴露真实 pointer lock 状态，因此这里的模式是「本服务的操作意图」，请目视确认一次。</p>
+  <div class="card">
+    <h2>一键切换</h2>
+    <div class="seg" id="modeSeg">
+      <button data-mode="ui">UI 模式（点菜单）</button>
+      <button data-mode="game">游戏模式（相对位移）</button>
+      <button data-mode="status">仅查询</button>
+    </div>
+    <div style="margin-top:14px"><pre id="modeOut">尚未调用。</pre></div>
+  </div>
+  <div class="card">
+    <h2>指针默认参数</h2>
+    <p class="small">这些值写入设置后，Pointer-Mode-Tool 未显式传参时立即生效，无需重启服务。</p>
+    <div class="grid g3">
+      <label class="field"><span>默认模式</span><select id="pMode"><option value="teleport">teleport 瞬移</option><option value="trackpad">trackpad 平滑滑动</option><option value="touch">touch 触控（可能降级）</option></select></label>
+      <label class="field"><span>缓动曲线</span><select id="pEasing"><option value="human">human</option><option value="smoothstep">smoothstep</option><option value="linear">linear</option></select></label>
+      <label class="field"><span>步数 <b id="pStepsV">30</b></span><input id="pSteps" type="range" min="2" max="200" value="30" oninput="syncRange('pSteps','pStepsV')"></label>
+      <label class="field"><span>时长 ms <b id="pDurV">400</b></span><input id="pDur" type="range" min="0" max="3000" step="50" value="400" oninput="syncRange('pDur','pDurV')"></label>
+      <label class="field"><span>抖动像素 <b id="pJitV">0</b></span><input id="pJit" type="range" min="0" max="20" value="0" oninput="syncRange('pJit','pJitV')"></label>
+    </div>
+    <button class="btn btn-filled" onclick="savePointerSettings()">保存指针设置</button>
+  </div>
+</section>
+<!-- ============ 工具 ============ -->
+<section id="tools">
+  <h1>工具与识别</h1>
+  <div class="card">
+    <h2>等画面变化</h2>
+    <p class="small">取代固定 sleep + 反复截图轮询。只比较本机 16×16 灰度指纹，不发送图像。</p>
+    <div class="grid g4">
+      <label class="field"><span>模式</span><select id="wMode"><option value="pixels">像素变化</option><option value="title">标题变化</option><option value="either">任一</option></select></label>
+      <label class="field"><span>超时 ms</span><input id="wTimeout" type="number" value="10000"></label>
+      <label class="field"><span>轮询间隔 ms</span><input id="wInterval" type="number" value="250"></label>
+      <label class="field"><span>差异阈值</span><input id="wThreshold" type="number" value="3" step="0.5"></label>
+    </div>
+    <div class="row"><button class="btn btn-tonal" onclick="waitChange()">开始等待</button><span class="small">标题含文字可用 Status-Tool 观察后再填。</span></div>
+    <div style="margin-top:12px"><pre id="waitOut">尚未调用。</pre></div>
+  </div>
+  <div class="card">
+    <h2>特殊图形识别（模板匹配）</h2>
+    <div class="note">从截图里裁一小块固定图标/按钮存成 PNG 作为模板。工具用归一化互相关在当前屏幕上找它，返回真实屏幕坐标并画红框标注。纯本地计算，不联网、不依赖 OCR。</div>
+    <div class="grid g2">
+      <label class="field"><span>模板图片（PNG / JPEG）</span><input type="file" id="tplFile" accept="image/png,image/jpeg"></label>
+      <label class="field"><span>搜索区域（可选，x,y,w,h）</span><input id="tplRegion" type="text" placeholder="留空 = 全屏"></label>
+      <label class="field"><span>置信阈值 <b id="tplThV">0.85</b></span><input id="tplTh" type="range" min="0.5" max="0.99" step="0.01" value="0.85" oninput="document.getElementById('tplThV').textContent=this.value"></label>
+      <div class="switchline"><div><b>返回标注图</b><small>在命中处画红框</small></div><label class="sw"><input type="checkbox" id="tplAnnotate" checked><i></i></label></div>
+    </div>
+    <button class="btn btn-filled" onclick="runTemplate()">识别并标注</button>
+    <div class="grid g2" style="margin-top:14px"><pre id="tplOut">尚未调用。</pre><img id="tplImg" class="preview" alt="标注结果" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+  </div>
+  <div class="card">
+    <h2>完整工具清单</h2>
+    <pre id="toolList">连接后显示。</pre>
+  </div>
+</section>
+<!-- ============ 设置 ============ -->
+<section id="settings">
+  <h1>设置</h1>
+  <p class="lead">与服务共用同一份 <code>Settings-Tool</code> 持久化配置，保存后立即影响下一次工具调用。文件路径：<span id="setPath" class="small">—</span></p>
+  <div class="card">
+    <h2>截图默认</h2>
+    <div class="grid g3">
+      <label class="field"><span>格式</span><select id="sFormat"><option value="png">png 无损</option><option value="jpeg">jpeg 更小</option></select></label>
+      <label class="field"><span>JPEG 质量 <b id="sQV">80</b></span><input id="sQ" type="range" min="1" max="100" value="80" oninput="syncRange('sQ','sQV')"></label>
+      <label class="field"><span>默认缩放 <b id="sSV">1.00</b></span><input id="sScale" type="range" min="0.1" max="1" step="0.05" value="1" oninput="document.getElementById('sSV').textContent=Number(this.value).toFixed(2)"></label>
+      <label class="field"><span>PNG 压缩</span><select id="sComp"><option value="fast">fast（推荐）</option><option value="default">default</option><option value="best">best</option></select></label>
+      <label class="field"><span>小区域告警阈值（像素）</span><input id="sMin" type="number" value="4000"></label>
+    </div>
+    <div class="switchline"><div><b>截图默认画光标十字</b><small>只标系统光标，不标云串流的游戏内光标</small></div><label class="sw"><input type="checkbox" id="sMark"><i></i></label></div>
+  </div>
+  <div class="card">
+    <h2>输入延迟</h2>
+    <p class="small">降低可减少每次调用耗时；若应用丢字符或漏动作，适当调高。</p>
+    <div class="grid g4">
+      <label class="field"><span>打字每字符 ms</span><input id="iChar" type="number" value="10"></label>
+      <label class="field"><span>拖拽每步 ms</span><input id="iDrag" type="number" value="100"></label>
+      <label class="field"><span>快捷键保持 ms</span><input id="iHold" type="number" value="50"></label>
+      <label class="field"><span>滚动前等待 ms</span><input id="iScroll" type="number" value="50"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>安全</h2>
+    <div class="switchline"><div><b>切 UI 模式时释放所有按键</b><small>防止 WASD / Shift 卡住</small></div><label class="sw"><input type="checkbox" id="aRelease" checked><i></i></label></div>
+    <div class="switchline"><div><b>游戏模式隐藏系统光标</b><small>默认关闭，见上方风险说明</small></div><label class="sw"><input type="checkbox" id="aHide"><i></i></label></div>
+  </div>
+  <div class="row"><button class="btn btn-filled" onclick="saveAllSettings()">保存全部设置</button><button class="btn btn-outline" onclick="resetSettings()">恢复默认</button><button class="btn btn-outline" onclick="loadSettings()">重新读取</button></div>
+</section>
+<!-- ============ 说明 ============ -->
+<section id="about">
+  <h1>说明与边界</h1>
+  <div class="card">
+    <h2>已实现</h2>
+    <ul>
+      <li>截图 meta 带 <code>image_to_screen</code> 换算公式、光标坐标、会话提示、小区域告警。</li>
+      <li>截图预设 sharp / balanced / fast / token；设置面板与服务共用持久化配置。</li>
+      <li>Session-Mode-Tool 用 Ctrl+L 退出 pointer lock，避免 Esc 误关游戏菜单。</li>
+      <li>Wait-Change-Tool 等画面/标题变化；Click-Tool 的 verify 回报点击前后画面差异。</li>
+      <li>Template-Match-Tool：纯 Go 模板匹配 + 画框标注，对应「特殊图形识别」。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>做不到 / 需你确认</h2>
+    <ul>
+      <li><b>游戏内光标坐标</b>：它在云串流视频帧里，Win32 读不到。截图 meta 提供 last_attach_click 作为提示点，不是真实读取值。</li>
+      <li><b>完整实时 OCR</b>：本机有 Windows.Media.Ocr（zh-Hans-CN），但当前环境禁止加载 WinRT 互操作程序集，无法端到端验证。可选方案：在目标机部署 C#/WinRT 小助手，或接你提供的 OCR API。未经验证，不随本版交付。</li>
+      <li><b>网页 DOM / CDP</b>：需要 Chrome 带 --remote-debugging-port 重启，会改变现有浏览器会话，未强制启用。</li>
+      <li><b>pointer lock 退出是否影响你的游戏</b>：需在真实 GFN 上目视确认一次；服务只记录操作模式，不声称读到了浏览器内部状态。</li>
+    </ul>
+  </div>
+</section>
+</main>
+</div>
+<div id="snack"></div>
+<script>
+const S={base:'',token:'',id:0,tools:[],settings:null,status:null,preset:'sharp',map:null};
+const $=id=>document.getElementById(id);
+function snack(msg){const el=$('snack');el.textContent=msg;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
+function logLine(name,ok,extra){const el=$('log');if(el.textContent==='尚未连接。')el.textContent='';const t=new Date().toLocaleTimeString('zh-CN',{hour12:false});el.innerHTML+=`${t} <b class="${ok?'':'err'}">${ok?'OK':'ERR'}</b> ${name} ${extra||''}\n`;el.scrollTop=el.scrollHeight}
+function saveConn(){localStorage.setItem('wmc.base',S.base);localStorage.setItem('wmc.token',S.token)}
+function boot(){const b=localStorage.getItem('wmc.base'),t=localStorage.getItem('wmc.token');if(b){const u=b.split('://').pop().split(':');$('host').value=u[0];if(u[1])$('port').value=u[1]}if(t){$('token').value=t;S.token=t}S.base=`http://${$('host').value}:${$('port').value}`;document.querySelectorAll('.rail button').forEach(b=>b.onclick=()=>go(b.dataset.view));document.querySelectorAll('#presetSeg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#presetSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');S.preset=b.dataset.preset});document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));syncRange('pSteps','pStepsV');syncRange('pDur','pDurV');syncRange('pJit','pJitV');syncRange('sQ','sQV')}
+function go(v){document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));document.getElementById(v).classList.add('active');document.querySelectorAll('.rail button').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}
+function syncRange(a,b){$(b).textContent=$(a).value}
+function readTokenFile(input){const f=input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.token=r.result.trim();$('token').value=S.token;saveConn();snack('token 已读入（只存本浏览器）')};r.readAsText(f)}
+async function rpc(method,params){
+  const url=S.base+'/mcp',headers={'Content-Type':'application/json','Accept':'application/json'};
+  if(S.token)headers['Authorization']='Bearer '+S.token;
+  const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:++S.id,method,params:params||{}})});
+  if(!res.ok)throw new Error('HTTP '+res.status+' '+res.statusText);
+  const j=await res.json();if(j.error)throw new Error(j.error.message||'RPC error');return j.result;
+}
+async function health(retries){let last;for(let i=0;i<(retries||3);i++){try{const r=await fetch(S.base+'/health',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){last=e;if(i<(retries||3)-1)await new Promise(r=>setTimeout(r,350*(i+1)))}}throw last}
+async function connect(verbose){try{
+  S.base='http://'+$('host').value.trim()+':'+$('port').value.trim();S.token=$('token').value.trim();saveConn();
+  const h=await health(3);
+  const init=await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'web-console',version:'1.0'}});
+  const list=await rpc('tools/list',{});S.tools=(list.tools||[]).map(t=>t.name);
+  $('toolList').textContent=S.tools.join('\n');
+  $('chipService').className='chip ok';$('chipService').innerHTML='<i class="dot"></i>已连接';
+  $('stVer').textContent=h.version||'?';$('stTools').textContent=(h.tools||S.tools.length)+' 个工具 · '+h.protocolVersion;
+  $('connInfo').textContent='连接成功 · '+S.base;
+  await loadSettings();await refreshStatus();if(verbose)snack('连接成功');
+}catch(e){$('chipService').className='chip bad';$('chipService').innerHTML='<i class="dot"></i>连接失败';$('connInfo').textContent='连接失败：'+e.message;snack('连接失败：'+e.message)}}
+function textOf(result){return (result.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n')}
+function imageOf(result){const c=(result.content||[]).find(c=>c.type==='image');return c?('data:'+(c.mime||c.data?.mimeType||'image/png')+';base64,'+(c.data||'')):null}
+async function callSafe(name,args){try{const r=await rpc('tools/call',{name,arguments:args||{}});logLine(name,true);return r}catch(e){logLine(name,false,e.message);snack(name+'：'+e.message);throw e}}
+async function refreshStatus(){try{const r=await callSafe('Status-Tool');const s=JSON.parse(textOf(r));S.status=s;
+  $('stMode').textContent=s.mode||'—';$('stLock').textContent=(s.pointer_lock_hint||'').slice(0,60);
+  $('stCursor').textContent=s.cursor?`${s.cursor.x}, ${s.cursor.y}`:'—';
+  $('stWindow').textContent=s.foreground_window&&s.foreground_window.title||'—';
+  $('stHeld').textContent='按住键：'+(s.held_keys??'—');
+  if(s.settings_file)$('setPath').textContent=s.settings_file;
+}catch(e){}}
+async function setMode(mode){try{const r=await callSafe('Session-Mode-Tool',{mode});$('modeOut').textContent=JSON.stringify(JSON.parse(textOf(r)),null,2);snack('已切换到 '+mode);await refreshStatus()}catch(e){$('modeOut').textContent=e.message}}
+let lastResult=null;
+async function takeScreenshot(){const a={preset:S.preset};const reg=$('capRegion').value.trim();if(reg){const p=reg.split(',').map(Number);if(p.length!==4||p.some(x=>!isFinite(x))){snack('区域格式应为 x,y,w,h');return}a.region=p}
+  const mw=Number($('capMaxWidth').value);if(mw)a.max_width=mw;if($('capMark').checked)a.mark_cursor=true;
+  try{const r=await callSafe('Screenshot-Tool',a);const img=imageOf(r);if(img)$('shotImg').src=img;const meta=JSON.parse(textOf(r));$('shotMeta').textContent=JSON.stringify(meta,null,2);lastResult=meta;S.map=meta.image_to_screen;convertCoord();snack('截图完成 '+(meta.width||0)+'×'+(meta.height||0)+' · '+(meta.bytes||0)+' B')}catch(e){}}
+function convertCoord(){if(!S.map){$('screenCoord').textContent='先截一张图';return}const x=Number($('imgX').value)||0,y=Number($('imgY').value)||0;const sx=S.map.offset_x+x/S.map.scale,sy=S.map.offset_y+y/S.map.scale;$('screenCoord').textContent=`${Math.round(sx)}, ${Math.round(sy)}`}
+async function waitChange(){try{const a={mode:$('wMode').value,timeout_ms:Number($('wTimeout').value),interval_ms:Number($('wInterval').value),threshold:Number($('wThreshold').value)};const r=await callSafe('Wait-Change-Tool',a);$('waitOut').textContent=JSON.stringify(JSON.parse(textOf(r)),null,2)}catch(e){$('waitOut').textContent=e.message}}
+function fileB64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(file)})}
+async function runTemplate(){const f=$('tplFile').files[0];if(!f){snack('请先选择模板图片');return}try{const b64=await fileB64(f);const a={template_base64:b64,threshold:Number($('tplTh').value),annotate:$('tplAnnotate').checked};const reg=$('tplRegion').value.trim();if(reg)a.region=reg.split(',').map(Number);const r=await callSafe('Template-Match-Tool',a);$('tplOut').textContent=textOf(r);const img=imageOf(r);if(img)$('tplImg').src=img;snack('识别完成')}catch(e){$('tplOut').textContent=e.message}}
+function bindSettings(s){$('sFormat').value=s.screenshot.format;$('sQ').value=s.screenshot.quality;$('sQV').textContent=s.screenshot.quality;$('sScale').value=s.screenshot.scale;$('sSV').textContent=Number(s.screenshot.scale).toFixed(2);$('sComp').value=s.screenshot.compression;$('sMin').value=s.screenshot.min_region_pixels;$('sMark').checked=s.screenshot.mark_cursor;
+  $('iChar').value=s.input.char_delay_ms;$('iDrag').value=s.input.drag_delay_ms;$('iHold').value=s.input.shortcut_hold_ms;$('iScroll').value=s.input.scroll_pre_delay_ms;
+  $('pMode').value=s.pointer.mode;$('pEasing').value=s.pointer.easing;$('pSteps').value=s.pointer.steps;$('pDur').value=s.pointer.duration_ms;$('pJit').value=s.pointer.jitter_px;syncRange('pSteps','pStepsV');syncRange('pDur','pDurV');syncRange('pJit','pJitV');
+  $('aRelease').checked=s.safety.release_on_mode_switch;$('aHide').checked=s.safety.hide_cursor_on_stream}
+async function loadSettings(){try{const r=await callSafe('Settings-Tool',{action:'get'});const j=JSON.parse(textOf(r));S.settings=j.settings;bindSettings(j.settings)}catch(e){}}
+function patchFull(){return{
+  screenshot:{format:$('sFormat').value,quality:Number($('sQ').value),scale:Number($('sScale').value),compression:$('sComp').value,min_region_pixels:Number($('sMin').value),mark_cursor:$('sMark').checked},
+  input:{char_delay_ms:Number($('iChar').value),drag_delay_ms:Number($('iDrag').value),shortcut_hold_ms:Number($('iHold').value),scroll_pre_delay_ms:Number($('iScroll').value)},
+  pointer:{mode:$('pMode').value,easing:$('pEasing').value,steps:Number($('pSteps').value),duration_ms:Number($('pDur').value),jitter_px:Number($('pJit').value)},
+  safety:{release_on_mode_switch:$('aRelease').checked,hide_cursor_on_stream:$('aHide').checked}}}
+async function saveAllSettings(){try{const r=await callSafe('Settings-Tool',{action:'set',patch:patchFull()});S.settings=JSON.parse(textOf(r)).settings;snack('设置已保存并生效')}catch(e){}}
+async function savePointerSettings(){const p=patchFull().pointer;try{await callSafe('Settings-Tool',{action:'set',patch:{pointer:p}});snack('指针设置已保存')}catch(e){}}
+async function resetSettings(){if(!confirm('恢复所有设置为默认值？'))return;try{await callSafe('Settings-Tool',{action:'reset'});await loadSettings();snack('已恢复默认')}catch(e){}}
+boot();
+</script>
+</body>
+</html>

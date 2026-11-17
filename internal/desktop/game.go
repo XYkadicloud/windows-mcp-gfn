@@ -337,9 +337,9 @@ func (s *Service) WindowInfo(hwnd uintptr) (map[string]interface{}, error) {
 // StreamAttach 聚焦串流窗口并在指定点发一次 trusted click，用于触发网页的
 // requestPointerLock()。pointer lock 建立后，视角必须用相对位移驱动。
 //
-// 诚实说明：本工具未在真实 GeForce NOW 上验证。之前项目里的自建
-// pointerlock_test.html PASS 只能证明「自建页面能收到 SendInput 的相对输入」，
-// 不能证明 GFN 一定可用。原生客户端读 Raw Input 时纯用户态 SendInput 无效。
+// 实测记录：2026-11-15 在真实 GeForce NOW 网页版 + 崩坏：星穹铁道上验证通过
+// （F 打开活动界面、Esc 返回、W + 相对鼠标移动使画面几何变化 29.86%）。
+// 仅限网页版串流；原生客户端读 Raw Input 时纯用户态 SendInput 无效。
 func (s *Service) StreamAttach(hwnd uintptr, clickX, clickY, settleMs int) (map[string]interface{}, error) {
 	info, err := s.WindowInfo(hwnd)
 	if err != nil {
@@ -376,6 +376,10 @@ func (s *Service) StreamAttach(hwnd uintptr, clickX, clickY, settleMs int) (map[
 		settleMs = 5000
 	}
 	time.Sleep(time.Duration(settleMs) * time.Millisecond)
+
+	// 记录 trusted click 落点：云串流的游戏内光标在视频帧里，Win32 读不到；
+	// 这个点是「游戏光标最初所在位置」的最佳提示，随截图 meta 一起返回。
+	s.NoteStreamAttach(h, clickX, clickY)
 
 	return map[string]interface{}{
 		"hwnd":         h,

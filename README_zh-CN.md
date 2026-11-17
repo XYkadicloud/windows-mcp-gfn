@@ -4,7 +4,7 @@
 
 用 Go 实现的 Windows 桌面自动化 MCP 服务器，允许 Claude Desktop 及其他 AI Agent 通过标准协议控制 Windows 桌面、获取截图，并针对**网页串流 / 云游戏（GeForce NOW 等）**补齐了输入链路。
 
-当前版本：`0.5.0-gfn`。基于网上已有的 Go 版 `windows-mcp-go` 修改，不是从零重写。全部改动见 [PATCH_NOTES.md](PATCH_NOTES.md)，云游戏接入见 [GFN_GUIDE.md](GFN_GUIDE.md)，面向 AI 的连接教程见 [AI_MCP_GFN_GUIDE.md](../AI_MCP_GFN_GUIDE.md)。
+当前版本：`0.6.0-gfn`。基于网上已有的 Go 版 `windows-mcp-go` 修改，不是从零重写。全部改动见 [PATCH_NOTES.md](PATCH_NOTES.md)，云游戏接入见 [GFN_GUIDE.md](GFN_GUIDE.md)，面向 AI 的连接教程见 [AI_MCP_GFN_GUIDE.md](../AI_MCP_GFN_GUIDE.md)。
 
 > **已在真实 GeForce NOW 网页版 + 《崩坏：星穹铁道》实测通过**：网页文本输入、点击排队进入游戏、扫描码 `F` / `Esc` / `W` 按键与相对鼠标视角均被远端游戏接收（画面几何变化 29.86%）。**仅限网页版串流**；原生客户端 / Raw Input / injected filtering 仍属 C 类硬限制，纯用户态 `SendInput` 不可用。先调用 `Chain-Capability-Tool` 判断链路。
 
@@ -14,7 +14,7 @@
 
 - 单一可执行文件，无需 Go / Python 运行时（目标机已彻底卸载 Python，服务仍正常运行）
 - 双传输：`stdio`（本机 MCP 客户端）与 **MCP Streamable HTTP**（`POST /mcp` + `/health`，可远程 / 多客户端，非 loopback 强制 Bearer token）
-- **22 个工具**（9 个只读感知 + 13 个输入，`Powershell-Tool` 默认不注册）
+- **27 个工具**（9 个只读感知 + 13 个输入，`Powershell-Tool` 默认不注册）
 - 原生调用 User32 / GDI32；截图用 `CreateDIBSection` 重写，返回真正的 MCP `image/png` 内容块
 - 修正上游 `SendInput` 结构体尺寸错误（x64 48 → 40 字节），键盘与鼠标注入才真正生效
 - 游戏 / 云游戏输入原语：硬件扫描码按键（支持长按）、连续相对鼠标位移、smoothstep 平滑轨迹、释放所有按键、窗口聚焦、pointer lock 接入
@@ -22,6 +22,7 @@
 - **多帧时间戳拼图** `Capture-Frames-Tool`：一次抓多帧拼成带时间帧戳的 PNG，供 AI 观察视频 / 动画 / 排队变化；普通游戏与静态画面仍用 `Screenshot-Tool`
 - **截图分辨率 / 编码 / token 可调**：`Screenshot-Tool` 支持 `region` / `scale` / `max_width` / `format(png|jpeg)` / `quality` / `compression`；全屏 JPEG q60 + scale 0.5 由 617 ms / 1.02 MB 降到 146 ms / 59 KB，Claude 读图 token 由 ≈1398 降到 ≈350
 - **输入延迟参数化**：`Type-Tool.char_delay_ms` / `Drag-Tool.delay_ms` / `Shortcut-Tool.hold_ms` / `Scroll-Tool.pre_move_delay_ms`，可按应用响应速度调优
+- **0.6.0 可观测性与可视化**：截图 meta 带 `image_to_screen` 换算公式 / 光标坐标 / 会话提示 / 小区域告警；`preset=sharp|balanced|fast|token`；`Session-Mode-Tool` 用 Ctrl+L 退 pointer lock；`Wait-Change-Tool` 等画面/标题变化；`Click-Tool(verify=true)` 回报点击后变化；`Template-Match-Tool` 模板匹配 + 画框标注；`Settings-Tool` + 单文件图形面板 `tools/console.html`
 - `App-Tool` 支持 `args` / `url`，可直接用指定 Chrome profile 打开 GFN 登录态页面，不经 `cmd.exe`
 - 18 个一键动作（`Quick-Action-List-Tool` / `Game-Action-Tool`），支持 `dry_run` 预演
 - 安全默认值：任意命令执行默认关闭，可整体关闭输入工具，`-selfcheck` 零副作用自检
@@ -214,13 +215,13 @@ GOSUMDB=off GONOSUMDB='*' go mod tidy
 
 不要改全局 Go 配置。
 
-**Claude Desktop 找不到工具**：检查配置路径、双反斜杠、重启客户端；用 `-selfcheck` 确认 exe 能列出 22 个工具。
+**Claude Desktop 找不到工具**：检查配置路径、双反斜杠、重启客户端；用 `-selfcheck` 确认 exe 能列出 27 个工具。
 
 **HTTP `/health` 连不上**：确认服务在 `Console Session# 1`；Windows Defender 可能生成自动 Inbound **Block** 规则（优先级高于 Allow），删除并补程序级 Allow；确认 8090 放行与 token 正确。
 
 **鼠标 / 键盘操作不工作**：先 `Chain-Capability-Tool` 判断 A/B/C；游戏或串流改用 `Game-Key-Tool` + `Mouse-Move-Relative-Tool` / `Mouse-Move-Path-Tool` / `Pointer-Mode-Tool(mode=trackpad)`；确认窗口在前台，必要时 `Window-Focus-Tool` / `Stream-Attach-Tool`；C 类换任何 flag 都无效。上游 48 字节 `INPUT` 问题已修复。
 
-**截图报错 `failed to get DIB bits`**：确认部署的是 `0.5.0-gfn`（已用 `CreateDIBSection` 重写）。
+**截图报错 `failed to get DIB bits`**：确认部署的是 `0.6.0-gfn`（已用 `CreateDIBSection` 重写）。
 
 **截图返回一大段文本而不是图片**：用 `Screenshot-Tool` / `Capture-Frames-Tool`，不要用 `State-Tool` 里被截断的 base64。
 

@@ -3,14 +3,14 @@
 **A Go MCP server that controls a Windows desktop, with a verified input path
 for browser-based cloud game streaming (GeForce NOW web).**
 
-Version `0.6.0-gfn` - MCP Streamable HTTP - 27 tools - single executable, no
+Version `0.6.1-gfn` - MCP Streamable HTTP - 28 tools - single executable, no
 runtime dependencies. Based on the existing open-source Go project
 `ilibx/windows-mcp-go` (a fork of `itsharex/windows-mcp-go`), not a from-scratch
 rewrite.
 
 | Item | Value |
 |---|---|
-| Version | `0.6.0-gfn` |
+| Version | `0.6.1-gfn` |
 | Protocol | MCP Streamable HTTP, `protocolVersion: 2025-06-18` |
 | Endpoint | `POST /mcp`, `GET /health` |
 | Tools | 22 (9 read-only perception + 13 input; shell tool disabled by default) |
@@ -78,6 +78,7 @@ For Claude Desktop / other MCP clients that only support `stdio`, see
 - `Template-Match-Tool` performs local normalized-cross-correlation template matching and returns marked-up images - a dependency-free substitute for fixed-icon / button recognition (no OCR, no network).
 - `Settings-Tool` (get/set/reset, JSON persisted next to the executable) plus a single-file Material-style web console at `tools/console.html` for visual control.
 - Friendly argument errors: `Type-Tool.loc` is now optional (defaults to the current cursor), Click/Type missing-argument messages include copyable examples.
+- `OCR-Tool`: offline Windows.Media.Ocr (`zh-Hans-CN` / `en-US`) on the target host; returns a real image block with colored word boxes + index labels AND a JSON text block with every word's screen coordinates. Needs `ocr.ps1` next to the exe. Verified on the target machine (full screen: 330 word boxes in 12.2 s).
 
 ## Repository layout
 

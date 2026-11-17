@@ -26,6 +26,7 @@
 | `0.4.3-gfn` | **重写 UI Automation 层为 Win32 窗口树后端**；`State-Tool` / `App-Tool(switch)` / `Scrape-Tool` 恢复可用；普通桌面控制回归 `22/22` + `8/8` |
 | `0.4.4-gfn` | 收尾优化：移除 `go-ole` 依赖、过滤壳窗口、补齐 `use_dom` / `Scrape-Tool` 诚实文案；只读回归 `13/13` |
 | `0.5.0-gfn` | **性能与 token 优化**：截图新增 `scale` / `max_width` / `format` / `quality` / `compression`；像素转换改 32 位字批量交换；多帧拼图支持 JPEG；输入工具延迟参数化；`StreamAttach` 前置等待 80→30ms |
+| `0.6.1-gfn` | **OCR 文字识别与标注**：Windows.Media.Ocr 离线识别 + 词框屏幕坐标 + 标注截图；28 工具 |
 | `0.6.0-gfn` | **可观测性 / 可视化面板**：截图坐标映射与光标标记、UI/游戏模式切换、等待变化、点击校验、模板匹配标注、设置持久化、Material 风格单文件控制台；22 → 27 工具 |
 
 ---
@@ -582,9 +583,9 @@ OpenAI `detail=low` 固定 **85 tokens**，与尺寸无关。
 
 `Template-Match-Tool` 用归一化互相关（NCC）：先把模板缩到 ≤96px 做粗扫，再把候选点映射回原分辨率精修 ±3px，非极大值抑制后返回真实屏幕矩形与置信度，`annotate=true` 画红框。纯 Go、无外部库、无网络。内存合成图单元测试通过（模板 32×28，命中误差 ≤2px）。
 
-### 14.5 完整 OCR：未交付，原因与正确路径
+### 14.5 完整 OCR：已在 0.6.1 交付（以下为此前的障碍记录）
 
-本机 `Windows.Media.Ocr.OcrEngine.AvailableRecognizerLanguages` 返回 `zh-Hans-CN / en-US / en-GB`，说明引擎存在；但当前执行环境禁止加载 .NET/WinRT 互操作程序集（`Add-Type` 与 `Reflection.Assembly.LoadFrom` 均被安全策略拦截），本机也没有 Tesseract / C# 编译器，因此**无法端到端验证一次真实 OCR 调用**。按「不把未验证代码当成品」的原则，本版不附带 OCR 实现。
+本机 `Windows.Media.Ocr.OcrEngine.AvailableRecognizerLanguages` 返回 `zh-Hans-CN / en-US / en-GB`，说明引擎存在；但当前执行环境禁止加载 .NET/WinRT 互操作程序集（`Add-Type` 与 `Reflection.Assembly.LoadFrom` 均被安全策略拦截），本机也没有 Tesseract / C# 编译器，因此**无法端到端验证一次真实 OCR 调用**。按「不把未验证代码当成品」的原则，0.6.0 未附带 OCR；0.6.1 已在目标机找到可执行路径并交付，见第 15 节。
 
 可行方案（需你选择）：
 1. 在目标机部署一个 C#/WinRT 小助手（调用 `OcrEngine.RecognizeAsync`），由 MCP 以子进程调用并接收词框 JSON；在目标机上实测语言包与延迟后交付。
@@ -598,4 +599,36 @@ OpenAI `detail=low` 固定 **85 tokens**，与尺寸无关。
 ### 14.7 自启动状态
 
 目标机 `WindowsMCP-GFN` 计划任务已设为 **Disabled**（`schtasks /query ... /v /fo CSV` 中状态字段为 `Disabled`），服务当前仍以手动方式运行，`/health` 为 `0.6.0-gfn` / 27 工具。重启后不再自动启动；需要时运行 `schtasks /run /tn WindowsMCP-GFN`（Run 前需临时 `/enable`，Run 后再 `/disable`）。
+
+## 15. `0.6.1-gfn`：OCR 落地（已在目标机验证）
+
+### 15.1 为什么 0.6.0 说做不到、0.6.1 又做到了
+
+0.6.0 的判断基于**控制端**环境：那里禁止加载 WinRT/.NET 互操作程序集，也没有 Tesseract / C# 编译器，所以无法端到端验证。
+用户授权连接目标机后，在目标机上确认了另一条路径：Windows 10/11 自带 `Windows.Media.Ocr` 且 `zh-Hans-CN` 语言包可用；PowerShell 5.1 可通过
+`Add-Type -AssemblyName System.Runtime.WindowsRuntime` 加载异步扩展，但真正的类型名是 `System.WindowsRuntimeSystemExtensions`（不是 `System.Runtime.WindowsRuntime.WindowsRuntimeSystemExtensions`），
+且 `AsTask<T>` 在 PowerShell 里无法自动推断泛型，必须用反射 `MakeGenericMethod` 显式代入 `StorageFile / IRandomAccessStream / BitmapDecoder / SoftwareBitmap / OcrResult`。
+C# 编译器虽然在目标机存在，但 `csc.exe` 对 `System32\WinMetadata\*.winmd` 的 WinRT 投影失败（`Windows.*` 命名空间不可见），故未采用。
+
+### 15.2 交付形态
+
+- 目标机 `C:\Program Files\WindowsMCP\ocr.ps1`：调用 WinRT OCR，输出 UTF-8 JSON（每行/每词的文本与像素框）。
+- 服务新增 `OCR-Tool`：`region` 可选裁剪、`language` 默认 `zh-Hans-CN`、`annotate` 默认 true。截图后以 `HideWindow` 启动助手（不弹窗），解析 JSON 后把词框按 region 偏移换成**真实屏幕坐标**。
+- 返回两块 MCP content：① JSON 文本（full text、每个词的 index/text/x/y/w/h、ocr_ms）；② 真正的 `image/png` 内容块，彩色框 + 3×5 点阵编号标注。AI 端可直接读到文字与坐标，不必看图猜。
+- 服务默认在 exe 同目录找 `ocr.ps1`，也可用 `-ocr-script` 指定路径。
+
+### 15.3 实测结果（DESKTOP-B5MJHEL，2026-11-17）
+
+| 调用 | 结果 |
+|---|---|
+| 助手直连测试图 | `{"ok":true,"language":"zh-Hans-CN","width":1000,"height":480}`，识别到 `1025` / `1050` 及坐标 |
+| `OCR-Tool(annotate=false)` 全屏 | 330 个词框，`ocr_ms=12192`，返回完整文本（中文/英文/数字混排，含屏幕坐标） |
+| `OCR-Tool(region=[280,0,420,70],annotate=true)` | 20 个词框，`ocr_ms=16336`，返回 `text` + `image` 两块；标注图有彩色框与编号，已目视确认 |
+| `/health` | `0.6.1-gfn` / 28 tools |
+
+**边界**：Windows OCR 是离线语言包模型，密集小字与艺术字识别率有限（测试中出现过「下载→卜载」等误识）；全屏识别约 12 秒，属于「按需调用」而非真正实时视频 OCR。需要更快时请紧贴文字用 `region`，或改用 `Template-Match-Tool` 识别固定数字/图标。
+
+### 15.4 图形面板
+
+`tools/console.html` 增加「OCR 文字」页：识别区域、语言、标注开关、文字直出（可复制给 AI）、标注截图预览、词框坐标表。JS 语法检查通过。
 

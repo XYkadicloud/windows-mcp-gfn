@@ -39,7 +39,7 @@ type ToolHandler func(params map[string]interface{}) (interface{}, error)
 func NewServer() *Server {
 	return &Server{
 		name:    "windows-mcp-go-gfn",
-		version: "0.6.0-gfn",
+		version: "0.6.1-gfn",
 		instructions: "Windows 桌面自动化 MCP 服务（Go 改进版）。输入分三条链路：" +
 			"A 普通浏览器网页 → 直接用 Click/Type/Shortcut；" +
 			"B 网页串流/云游戏(pointer lock) → 先 Stream-Attach-Tool 建立 pointer lock，" +
@@ -59,6 +59,8 @@ func NewServer() *Server {
 			"Wait-Change-Tool 等画面/标题变化；Click-Tool(verify=true) 回报点击后画面是否真的变了；" +
 			"Template-Match-Tool 用模板匹配识别固定图标/按钮并画框标注（无 OCR、无联网依赖）；" +
 			"Settings-Tool + 图形面板共用同一份持久化设置；Status-Tool 一次返回完整状态。" +
+			"0.6.1 新增 OCR-Tool：调用目标机 Windows.Media.Ocr 离线识别，返回标注截图 + 每个词的真实屏幕坐标 JSON；" +
+			"识别小字时先用 region 紧贴文字裁剪。需要 ocr.ps1 放在 exe 同目录或用 -ocr-script 指定。" +
 			"State-Tool 的交互元素列表、App-Tool(switch)、Scrape-Tool 改用 Win32 窗口树后端，不依赖 COM/UI Automation，普通桌面自动化正常可用；" +
 			"浏览器网页 DOM 文本仍需用 Screenshot-Tool / Capture-Frames-Tool 观察。" +
 			"中断、切换目标或结束时务必调用 Release-All-Tool 释放按键。",

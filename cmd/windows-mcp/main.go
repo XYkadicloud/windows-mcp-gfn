@@ -12,7 +12,7 @@ import (
 	"github.com/difyz9/windows-mcp-go/internal/tools"
 )
 
-const version = "0.6.0-gfn"
+const version = "0.6.1-gfn"
 
 func main() {
 	transport := flag.String("transport", "stdio",
@@ -28,6 +28,7 @@ func main() {
 	selfcheck := flag.Bool("selfcheck", false, "Static self-check: list tools/config, send NOTHING, open NO window")
 	noInput := flag.Bool("no-input", false, "Disable all input tools (read-only mode)")
 	enableShell := flag.Bool("enable-shell", false, "Enable Powershell-Tool (arbitrary command execution; OFF by default)")
+	ocrScript := flag.String("ocr-script", "", "Path to ocr.ps1 helper (default: ocr.ps1 next to the executable)")
 	flag.Parse()
 
 	// stdout 在 stdio 模式下是 MCP 协议通道。默认日志走 stderr；若指定
@@ -62,6 +63,7 @@ func main() {
 		tools.ScrapeTool(service),
 		tools.WaitTool(service),
 		tools.WaitChangeTool(service),
+		tools.OCRTool(service, *ocrScript),
 		tools.CaptureFramesTool(service),
 		tools.TemplateMatchTool(service),
 		tools.SettingsTool(service),

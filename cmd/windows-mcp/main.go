@@ -12,7 +12,7 @@ import (
 	"github.com/difyz9/windows-mcp-go/internal/tools"
 )
 
-const version = "0.6.2-gfn"
+const version = "0.6.3-gfn"
 
 func main() {
 	transport := flag.String("transport", "stdio",
